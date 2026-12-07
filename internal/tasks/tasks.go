@@ -620,8 +620,12 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 				r, err := tools.RunNjsscan(dirPath)
 				return toolResult{"njsscan", r, err}
 			}),
+			withTimeout("retire", func() toolResult {
+				r, err := tools.RunRetire(dirPath)
+				return toolResult{"retire", r, err}
+			}),
 		)
-		names = append(names, "eslint", "njsscan")
+		names = append(names, "eslint", "njsscan", "retire")
 	case "rust":
 		runners = append(runners,
 			withTimeout("cargo-audit", func() toolResult {
