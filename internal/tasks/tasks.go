@@ -534,8 +534,12 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 			r, err := tools.RunFirebaseRules(dirPath)
 			return toolResult{"firebase-rules", r, err}
 		}),
+		withTimeout("detect-secrets", func() toolResult {
+			r, err := tools.RunDetectSecrets(dirPath)
+			return toolResult{"detect-secrets", r, err}
+		}),
 	}
-	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules"}
+	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets"}
 
 	switch language {
 	case "go":
