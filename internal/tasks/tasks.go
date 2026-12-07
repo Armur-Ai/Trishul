@@ -608,8 +608,12 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 				r, err := tools.RunPylint(dirPath)
 				return toolResult{"pylint", r, err}
 			}),
+			withTimeout("pip-audit", func() toolResult {
+				r, err := tools.RunPipAudit(dirPath)
+				return toolResult{"pip-audit", r, err}
+			}),
 		)
-		names = append(names, "bandit", "pydocstyle", "radon", "pylint")
+		names = append(names, "bandit", "pydocstyle", "radon", "pylint", "pip-audit")
 	case "js":
 		runners = append(runners,
 			withTimeout("eslint", func() toolResult {
