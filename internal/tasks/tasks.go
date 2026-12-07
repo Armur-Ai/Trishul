@@ -550,8 +550,12 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 			r, err := tools.RunGixy(dirPath)
 			return toolResult{"gixy", r, err}
 		}),
+		withTimeout("tflint", func() toolResult {
+			r, err := tools.RunTflint(dirPath)
+			return toolResult{"tflint", r, err}
+		}),
 	}
-	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets", "shellcheck", "bearer", "gixy"}
+	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets", "shellcheck", "bearer", "gixy", "tflint"}
 
 	switch language {
 	case "go":
