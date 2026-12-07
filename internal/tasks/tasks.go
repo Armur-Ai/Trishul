@@ -554,8 +554,12 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 			r, err := tools.RunTflint(dirPath)
 			return toolResult{"tflint", r, err}
 		}),
+		withTimeout("ansible-lint", func() toolResult {
+			r, err := tools.RunAnsibleLint(dirPath)
+			return toolResult{"ansible-lint", r, err}
+		}),
 	}
-	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets", "shellcheck", "bearer", "gixy", "tflint"}
+	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets", "shellcheck", "bearer", "gixy", "tflint", "ansible-lint"}
 
 	switch language {
 	case "go":
