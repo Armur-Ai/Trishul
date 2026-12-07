@@ -197,10 +197,10 @@ Six detection fronts, one report. Each one orchestrates established open-source 
 
 | Front | What it finds | Powered by |
 |---|---|---|
-| **SAST** | Injection, unsafe `eval`, insecure APIs, taint from source to sink | Semgrep, gosec, Bandit, ESLint, staticcheck, SpotBugs, Brakeman … |
-| **SCA** | Known-vulnerable and risky dependencies | OSV-Scanner, Trivy, Grype |
-| **Secrets** | Hardcoded credentials, keys shipped to the client | TruffleHog, Gitleaks + **built-in client-secret analyzer** (redacted) |
-| **IaC** | Misconfigured infrastructure and cloud rules | Checkov, tfsec, KICS, Hadolint + **built-in Supabase RLS analyzer** |
+| **SAST** | Injection, unsafe `eval`, insecure APIs, taint from source to sink | Semgrep, gosec, Bandit, ESLint, njsscan, staticcheck, SpotBugs, Brakeman, ShellCheck, Bearer, Sobelow … |
+| **SCA** | Known-vulnerable and risky dependencies | OSV-Scanner, Trivy, Grype, retire.js, pip-audit |
+| **Secrets** | Hardcoded credentials, keys shipped to the client | TruffleHog, Gitleaks, detect-secrets, secretlint + **built-in client-secret analyzer** (redacted) |
+| **IaC** | Misconfigured infrastructure and cloud rules | Checkov, tfsec, KICS, Hadolint, tflint, ansible-lint, gixy + **built-in Supabase RLS analyzer** |
 | **Taint & deep pass** | Dependency, duplication and dead-code analysis on full repos | Trivy, OSV-Scanner, Checkov, jscpd (`--advanced`) |
 | **🔱 AI Agent Supply-Chain Security** | Malicious instructions, prompt injection, install/CI hooks, MCP and permission changes, encoded payloads, and cross-file attack chains in untrusted PRs | **Six built-in components + correlation** (see below) |
 
@@ -393,8 +393,8 @@ Trishul does not reinvent static analysis. It orchestrates established open-sour
 
 | Target | Standard scan | Deep pass (`--advanced`) |
 |---|---|---|
-| **JavaScript / TypeScript** | Semgrep, ESLint (security rules) | ESLint (dead code) |
-| **Python** | Semgrep, Bandit, Pylint, Radon, pydocstyle | Vulture |
+| **JavaScript / TypeScript** | Semgrep, ESLint (security rules), njsscan, retire.js | ESLint (dead code) |
+| **Python** | Semgrep, Bandit, Pylint, Radon, pydocstyle, pip-audit | Vulture |
 | **Go** | Semgrep, gosec, staticcheck, go vet, gocyclo | deadcode |
 | **Rust** | Semgrep, cargo-audit, cargo-geiger, Clippy | |
 | **Java / Kotlin** | Semgrep, SpotBugs, PMD, OWASP Dependency-Check | |
@@ -402,8 +402,10 @@ Trishul does not reinvent static analysis. It orchestrates established open-sour
 | **PHP** | Semgrep, PHPCS, Psalm | |
 | **C / C++** | Semgrep, Cppcheck, Flawfinder | |
 | **Solidity** | Semgrep, Slither, Mythril | |
-| **Infrastructure as code** | Semgrep, Hadolint, tfsec, KICS, kube-linter, kube-score | |
-| **Every language** | **Built-in:** client-secret, Supabase RLS, AI Agent Supply-Chain Security | Trivy, OSV-Scanner, Checkov, TruffleHog, jscpd |
+| **Elixir** | Semgrep, Sobelow | |
+| **Shell** | ShellCheck | |
+| **Infrastructure as code** | Semgrep, Hadolint, tfsec, KICS, kube-linter, kube-score, tflint, ansible-lint, gixy (nginx) | |
+| **Every language** | **Built-in:** client-secret, Supabase RLS, AI Agent Supply-Chain Security | Trivy, OSV-Scanner, Checkov, TruffleHog, detect-secrets, secretlint, Bearer, jscpd |
 
 The Docker image ships the JavaScript, Python and Go scanners plus Trivy, OSV-Scanner and Checkov. TruffleHog and the scanners for other languages run when their binary is on the engine's `PATH`; a missing tool is skipped and never fails the scan. The three built-in analyzers need no external binary and run on every scan.
 
