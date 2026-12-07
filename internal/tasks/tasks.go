@@ -538,8 +538,12 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 			r, err := tools.RunDetectSecrets(dirPath)
 			return toolResult{"detect-secrets", r, err}
 		}),
+		withTimeout("shellcheck", func() toolResult {
+			r, err := tools.RunShellcheck(dirPath)
+			return toolResult{"shellcheck", r, err}
+		}),
 	}
-	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets"}
+	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets", "shellcheck"}
 
 	switch language {
 	case "go":
