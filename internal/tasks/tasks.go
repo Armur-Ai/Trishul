@@ -534,8 +534,36 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 			r, err := tools.RunFirebaseRules(dirPath)
 			return toolResult{"firebase-rules", r, err}
 		}),
+		withTimeout("detect-secrets", func() toolResult {
+			r, err := tools.RunDetectSecrets(dirPath)
+			return toolResult{"detect-secrets", r, err}
+		}),
+		withTimeout("shellcheck", func() toolResult {
+			r, err := tools.RunShellcheck(dirPath)
+			return toolResult{"shellcheck", r, err}
+		}),
+		withTimeout("bearer", func() toolResult {
+			r, err := tools.RunBearer(dirPath)
+			return toolResult{"bearer", r, err}
+		}),
+		withTimeout("gixy", func() toolResult {
+			r, err := tools.RunGixy(dirPath)
+			return toolResult{"gixy", r, err}
+		}),
+		withTimeout("tflint", func() toolResult {
+			r, err := tools.RunTflint(dirPath)
+			return toolResult{"tflint", r, err}
+		}),
+		withTimeout("ansible-lint", func() toolResult {
+			r, err := tools.RunAnsibleLint(dirPath)
+			return toolResult{"ansible-lint", r, err}
+		}),
+		withTimeout("secretlint", func() toolResult {
+			r, err := tools.RunSecretlint(dirPath)
+			return toolResult{"secretlint", r, err}
+		}),
 	}
-	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules"}
+	names := []string{"semgrep", "supabase-rls", "client-secrets", "exploitability", "agent-security", "placeholder-security", "abuse-controls", "webhook-verification", "llm-integration", "route-authorization", "dependency-provenance", "firebase-rules", "detect-secrets", "shellcheck", "bearer", "gixy", "tflint", "ansible-lint", "secretlint"}
 
 	switch language {
 	case "go":
@@ -580,16 +608,28 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 				r, err := tools.RunPylint(dirPath)
 				return toolResult{"pylint", r, err}
 			}),
+			withTimeout("pip-audit", func() toolResult {
+				r, err := tools.RunPipAudit(dirPath)
+				return toolResult{"pip-audit", r, err}
+			}),
 		)
-		names = append(names, "bandit", "pydocstyle", "radon", "pylint")
+		names = append(names, "bandit", "pydocstyle", "radon", "pylint", "pip-audit")
 	case "js":
 		runners = append(runners,
 			withTimeout("eslint", func() toolResult {
 				r, err := tools.RunESLintOnRepo(dirPath)
 				return toolResult{"eslint", r, err}
 			}),
+			withTimeout("njsscan", func() toolResult {
+				r, err := tools.RunNjsscan(dirPath)
+				return toolResult{"njsscan", r, err}
+			}),
+			withTimeout("retire", func() toolResult {
+				r, err := tools.RunRetire(dirPath)
+				return toolResult{"retire", r, err}
+			}),
 		)
-		names = append(names, "eslint")
+		names = append(names, "eslint", "njsscan", "retire")
 	case "rust":
 		runners = append(runners,
 			withTimeout("cargo-audit", func() toolResult {
@@ -700,6 +740,14 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 		} else {
 			logger.Info().Msg("smart-contract tools (slither/mythril) are off by default; set TRISHUL_PROFILE=web3 to enable")
 		}
+	case "elixir":
+		runners = append(runners,
+			withTimeout("sobelow", func() toolResult {
+				r, err := tools.RunSobelow(dirPath)
+				return toolResult{"sobelow", r, err}
+			}),
+		)
+		names = append(names, "sobelow")
 	}
 
 	return runners, names
