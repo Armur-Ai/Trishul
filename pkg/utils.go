@@ -112,7 +112,7 @@ func DetectRepoLanguage(directory string) string {
 	languages := map[string]int{
 		"go": 0, "py": 0, "js": 0,
 		"rust": 0, "java": 0, "ruby": 0,
-		"php": 0, "c": 0, "sol": 0,
+		"php": 0, "c": 0, "sol": 0, "elixir": 0,
 	}
 
 	_ = filepath.Walk(directory, func(path string, info os.FileInfo, err error) error {
@@ -142,6 +142,8 @@ func DetectRepoLanguage(directory string) string {
 			languages["c"]++
 		case strings.HasSuffix(name, ".sol"):
 			languages["sol"]++
+		case strings.HasSuffix(name, ".ex") || strings.HasSuffix(name, ".exs"):
+			languages["elixir"]++
 		}
 		return nil
 	})
@@ -197,6 +199,8 @@ func DetectFileLanguage(file string) string {
 		return "c"
 	case strings.HasSuffix(file, ".sol"):
 		return "sol"
+	case strings.HasSuffix(file, ".ex") || strings.HasSuffix(file, ".exs"):
+		return "elixir"
 	default:
 		return ""
 	}

@@ -740,6 +740,14 @@ func buildSimpleScanRunnersNamed(dirPath, language string) ([]func() toolResult,
 		} else {
 			logger.Info().Msg("smart-contract tools (slither/mythril) are off by default; set TRISHUL_PROFILE=web3 to enable")
 		}
+	case "elixir":
+		runners = append(runners,
+			withTimeout("sobelow", func() toolResult {
+				r, err := tools.RunSobelow(dirPath)
+				return toolResult{"sobelow", r, err}
+			}),
+		)
+		names = append(names, "sobelow")
 	}
 
 	return runners, names
