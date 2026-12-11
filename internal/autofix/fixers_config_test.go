@@ -1,0 +1,83 @@
+package autofix
+
+import (
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/Armur-Ai/Trishul/internal/findings"
+)
+
+func TestLineReplaceFixer_OutOfRangeAndNoMatch(t *testing.T) {
+	fx := lineReplaceFixer(regexp.MustCompile(`foo`), "bar")
+
+	// line 0 (unknown) -> no fix
+	if _, ok := fx(findings.Finding{Location: findings.Location{StartLine: 0}}, "foo\n"); ok {
+		t.Error("unknown line should yield no fix")
+	}
+	// line past EOF -> no fix
+	if _, ok := fx(findings.Finding{Location: findings.Location{StartLine: 9}}, "foo\n"); ok {
+		t.Error("out-of-range line should yield no fix")
+	}
+	// pattern absent on the flagged line -> no fix
+	if _, ok := fx(findings.Finding{Location: findings.Location{StartLine: 1}}, "baz\n"); ok {
+		t.Error("absent pattern should yield no fix")
+	}
+}
+
+func TestLineReplaceFixer_OnlyTouchesFlaggedLine(t *testing.T) {
+	fx := lineReplaceFixer(regexp.MustCompile(`foo`), "bar")
+	src := "foo\nfoo\nfoo\n"
+	p, ok := fx(findings.Finding{Location: findings.Location{Path: "f", StartLine: 2}}, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	if p.StartLine != 2 || p.EndLine != 2 || p.Replacement != "bar" {
+		t.Fatalf("patch should be the single flagged line: %+v", p)
+	}
+	patched, err := p.Apply(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if patched != "foo\nbar\nfoo\n" {
+		t.Errorf("only line 2 should change, got %q", patched)
+	}
+}
+
+func TestFixJinjaAutoescape(t *testing.T) {
+	src := "import jinja2\nenv = jinja2.Environment(autoescape=False)\n"
+	f := findings.Finding{
+		RuleID:   "EXPLOIT-PY-JINJA-AUTOESCAPE-001",
+		Location: findings.Location{Path: "app.py", StartLine: 2},
+	}
+	p, ok := FixFor(f, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, err := p.Apply(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(patched, "autoescape=True") {
+		t.Errorf("autoescape not flipped to True:\n%s", patched)
+	}
+	if strings.Contains(patched, "autoescape=False") {
+		t.Errorf("False literal still present:\n%s", patched)
+	}
+	// import line untouched
+	if !strings.Contains(patched, "import jinja2") {
+		t.Errorf("unrelated line changed:\n%s", patched)
+	}
+}
+
+func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
+	src := "Environment( autoescape = False )\n"
+	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, _ := p.Apply(src)
+	if !strings.Contains(patched, "autoescape = True") {
+		t.Errorf("spacing not preserved: %q", patched)
+	}
+}
