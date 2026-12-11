@@ -146,7 +146,7 @@ func CheckNeverAllow(findings []Finding, rules []NeverAllowRule) []Finding {
 	var violations []Finding
 	for _, f := range findings {
 		for _, rule := range rules {
-			if rule.CWE != "" && strings.EqualFold(f.CWE, rule.CWE) {
+			if rule.CWE != "" && NormalizeCWE(f.CWE) == NormalizeCWE(rule.CWE) {
 				violations = append(violations, f)
 				continue
 			}
