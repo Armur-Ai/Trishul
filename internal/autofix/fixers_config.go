@@ -46,8 +46,17 @@ func lineReplaceFixer(re *regexp.Regexp, repl string) Fixer {
 // literal is rewritten to True, preserving the author's spacing.
 var jinjaAutoescapeFixRe = regexp.MustCompile(`(\bautoescape\s*=\s*)False\b`)
 
+// wpDebugFixRe captures the `define('WP_DEBUG'/'WP_DEBUG_DISPLAY', ` prefix so
+// only the trailing true literal is flipped to false. Case-insensitive to match
+// the detector (TRUE/True all count), while the prefix is preserved verbatim.
+var wpDebugFixRe = regexp.MustCompile(`(?i)(define\s*\(\s*['"]WP_DEBUG(?:_DISPLAY)?['"]\s*,\s*)true\b`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
 	Register("EXPLOIT-PY-JINJA-AUTOESCAPE-001", lineReplaceFixer(jinjaAutoescapeFixRe, "${1}True"))
+
+	// EXPLOIT-WORDPRESS-DEBUG-001: turn off debug output in wp-config.php by
+	// flipping define('WP_DEBUG'/'WP_DEBUG_DISPLAY', true) to false.
+	Register("EXPLOIT-WORDPRESS-DEBUG-001", lineReplaceFixer(wpDebugFixRe, "${1}false"))
 }

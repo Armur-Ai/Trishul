@@ -70,6 +70,48 @@ func TestFixJinjaAutoescape(t *testing.T) {
 	}
 }
 
+func TestFixWordPressDebug(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+	}{
+		{"wp_debug", `define('WP_DEBUG', true);`},
+		{"wp_debug_display", `define( "WP_DEBUG_DISPLAY" , true );`},
+		{"uppercase_true", `define('WP_DEBUG', TRUE);`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "<?php\n" + tc.line + "\n"
+			f := findings.Finding{
+				RuleID:   "EXPLOIT-WORDPRESS-DEBUG-001",
+				Location: findings.Location{Path: "wp-config.php", StartLine: 2},
+			}
+			p, ok := FixFor(f, src)
+			if !ok {
+				t.Fatal("expected a fix")
+			}
+			patched, err := p.Apply(src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(strings.ToLower(patched), ", true") {
+				t.Errorf("true literal still present:\n%s", patched)
+			}
+			if !strings.Contains(patched, "false") {
+				t.Errorf("false not written:\n%s", patched)
+			}
+		})
+	}
+}
+
+func TestFixWordPressDebug_OtherConstantNotTouched(t *testing.T) {
+	// A define for a different constant must not be rewritten.
+	src := "<?php\ndefine('OTHER_FLAG', true);\n"
+	if _, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-WORDPRESS-DEBUG-001", Location: findings.Location{StartLine: 2}}, src); ok {
+		t.Error("unrelated define should not be fixed")
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)
