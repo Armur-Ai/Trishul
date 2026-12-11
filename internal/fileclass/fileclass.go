@@ -41,12 +41,13 @@ const maxScan = 64 * 1024
 
 // docExts are the extensions treated as documentation when under a docs/ dir.
 var docExts = map[string]bool{
-	".md": true, ".mdx": true, ".rst": true, ".adoc": true, ".txt": true,
+	".md": true, ".mdx": true, ".markdown": true, ".rst": true,
+	".adoc": true, ".txt": true,
 }
 
 // rootDocExts are extensions that mark a repo-root file as documentation.
 var rootDocExts = map[string]bool{
-	".md": true, ".mdx": true, ".rst": true, ".adoc": true,
+	".md": true, ".mdx": true, ".markdown": true, ".rst": true, ".adoc": true,
 }
 
 // configExts are extensions that identify a configuration file.
@@ -253,6 +254,10 @@ func isCI(base string, segs []string) bool {
 
 func isConfig(base, ext string) bool {
 	if configExts[ext] {
+		return true
+	}
+	// Dotenv variants: .env, .env.local, .env.production, .env.test, ...
+	if base == ".env" || strings.HasPrefix(base, ".env.") {
 		return true
 	}
 	if base == "tsconfig.json" || base == "Dockerfile" || base == "Makefile" {

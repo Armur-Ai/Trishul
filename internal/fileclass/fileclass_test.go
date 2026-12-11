@@ -121,6 +121,9 @@ func TestClassify(t *testing.T) {
 		{"ini", "setup.ini", nil, KindConfig},
 		{"conf", "nginx.conf", nil, KindConfig},
 		{"env", ".env", nil, KindConfig},
+		{"env local", ".env.local", nil, KindConfig},
+		{"env production", ".env.production", nil, KindConfig},
+		{"env in dir", "config/.env.test", nil, KindConfig},
 		{"tsconfig", "tsconfig.json", nil, KindConfig},
 		{"eslintrc", ".eslintrc.json", nil, KindConfig},
 		{"dockerfile", "Dockerfile", nil, KindConfig},
@@ -161,6 +164,8 @@ func TestClassify(t *testing.T) {
 		{"docs md", "docs/guide.md", nil, KindDocs},
 		{"docs mdx", "docs/api/intro.mdx", nil, KindDocs},
 		{"docs txt", "docs/notes.txt", nil, KindDocs},
+		{"markdown ext root", "README.markdown", nil, KindDocs},
+		{"markdown ext docs", "docs/guide.markdown", nil, KindDocs},
 
 		// --- source (default) ---
 		{"go source", "internal/fileclass/fileclass.go", nil, KindSource},
