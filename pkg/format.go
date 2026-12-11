@@ -155,15 +155,19 @@ func ReformatSecretDetection(results map[string]interface{}) interface{} {
 
 // ReformatInfraSecurity reformats infra security results
 func ReformatInfraSecurity(results map[string]interface{}) []map[string]interface{} {
-	if results[INFRA_SECURITY] == nil {
+	issueList, ok := results[INFRA_SECURITY].([]interface{})
+	if !ok {
 		return []map[string]interface{}{}
 	}
 
 	infraSecurityGroupedIssues := make(map[string][]interface{})
 
-	for _, issue := range results[INFRA_SECURITY].([]interface{}) {
-		issueMap := issue.(map[string]interface{})
-		message := issueMap["message"].(string)
+	for _, issue := range issueList {
+		issueMap, ok := issue.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		message, _ := issueMap["message"].(string)
 		infraSecurityGroupedIssues[message] = append(infraSecurityGroupedIssues[message], issue)
 	}
 
@@ -195,8 +199,11 @@ func ReformatComplexFunctions(results map[string]interface{}) []map[string]inter
 	}
 
 	for _, issue := range issueList {
-		issueMap := issue.(map[string]interface{})
-		path := issueMap["path"].(string)
+		issueMap, ok := issue.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		path, _ := issueMap["path"].(string)
 		complexGroupedIssues[path] = append(complexGroupedIssues[path], issue)
 	}
 
@@ -214,9 +221,16 @@ func ReformatComplexFunctions(results map[string]interface{}) []map[string]inter
 func ReformatDocstringIssues(results map[string]interface{}) []map[string]interface{} {
 	docstringGroupedIssues := make(map[string][]interface{})
 
-	for _, issue := range results[DOCKSTRING_ABSENT].([]interface{}) {
-		issueMap := issue.(map[string]interface{})
-		path := issueMap["path"].(string)
+	issueList, ok := results[DOCKSTRING_ABSENT].([]interface{})
+	if !ok {
+		return nil
+	}
+	for _, issue := range issueList {
+		issueMap, ok := issue.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		path, _ := issueMap["path"].(string)
 		docstringGroupedIssues[path] = append(docstringGroupedIssues[path], issue)
 	}
 
@@ -292,14 +306,21 @@ func ReformatSecurityIssues(results map[string]interface{}) []map[string]interfa
 func ReformatAntipatternsBugs(results map[string]interface{}) []map[string]interface{} {
 	antipatternGroupedIssues := make(map[string]map[string][]interface{})
 
-	for _, issue := range results[ANTIPATTERNS_BUGS].([]interface{}) {
-		issueMap := issue.(map[string]interface{})
+	issueList, ok := results[ANTIPATTERNS_BUGS].([]interface{})
+	if !ok {
+		return nil
+	}
+	for _, issue := range issueList {
+		issueMap, ok := issue.(map[string]interface{})
+		if !ok {
+			continue
+		}
 		messageKey := UNKNOWN
 		if message, ok := issueMap["message"].(string); ok {
 			messageKey = message
 		}
 
-		path := issueMap["path"].(string)
+		path, _ := issueMap["path"].(string)
 		if _, exists := antipatternGroupedIssues[messageKey]; !exists {
 			antipatternGroupedIssues[messageKey] = make(map[string][]interface{})
 		}
@@ -326,15 +347,19 @@ func ReformatAntipatternsBugs(results map[string]interface{}) []map[string]inter
 
 // ReformatSCAIssues reformats SCA issues results
 func ReformatSCAIssues(results map[string]interface{}) []map[string]interface{} {
-	if results[SCA] == nil {
+	issueList, ok := results[SCA].([]interface{})
+	if !ok {
 		return []map[string]interface{}{}
 	}
 
 	scaGroupedIssues := make(map[string][]interface{})
 
-	for _, issue := range results[SCA].([]interface{}) {
-		issueMap := issue.(map[string]interface{})
-		path := issueMap["path"].(string)
+	for _, issue := range issueList {
+		issueMap, ok := issue.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		path, _ := issueMap["path"].(string)
 		scaGroupedIssues[path] = append(scaGroupedIssues[path], issue)
 	}
 
