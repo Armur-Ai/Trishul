@@ -39,3 +39,8 @@ Good:
 # .env is gitignored; DATABASE_URL is injected at deploy time
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/312.html
+- https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
+

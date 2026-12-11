@@ -38,3 +38,8 @@ Good:
 insert into storage.buckets (id, name, public) values ('avatars', 'avatars', false);
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/284.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

@@ -40,3 +40,8 @@ Good:
 STRIPE_SECRET_KEY=sk_live_51H8xQ2abcdef0123456789
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/200.html
+- https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
+

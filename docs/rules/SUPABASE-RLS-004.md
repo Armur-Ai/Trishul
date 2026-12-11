@@ -38,3 +38,8 @@ Good:
 create function f() returns void security definer set search_path = public, pg_temp as $$ ... $$ language sql;
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/284.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

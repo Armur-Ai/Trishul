@@ -40,3 +40,8 @@ create table public.notes (id uuid primary key, body text);
 alter table public.notes enable row level security;
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/284.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

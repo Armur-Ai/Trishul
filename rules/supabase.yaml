@@ -15,7 +15,9 @@ rules:
     file_kinds: [migration]
     cwe: [CWE-284]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/284.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Enable row-level security on the table (ALTER TABLE <t> ENABLE ROW LEVEL SECURITY) and add explicit policies.
     examples:
       bad: |
@@ -39,7 +41,9 @@ rules:
     file_kinds: [migration]
     cwe: [CWE-862]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/862.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Replace the always-true predicate with an auth/ownership condition such as (auth.uid() = user_id).
     examples:
       bad: |
@@ -61,7 +65,9 @@ rules:
     file_kinds: [migration]
     cwe: [CWE-862]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/862.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Scope sensitive operations to the authenticated role and an ownership predicate; do not grant write/ALL to anon.
     examples:
       bad: |
@@ -83,7 +89,9 @@ rules:
     file_kinds: [migration]
     cwe: [CWE-284]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/284.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Pin the search_path on SECURITY DEFINER functions, e.g. SET search_path = public, pg_temp.
     examples:
       bad: |
@@ -105,7 +113,9 @@ rules:
     file_kinds: [migration]
     cwe: [CWE-284]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/284.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Create the bucket as private (public = false) and gate object access behind storage RLS policies.
     examples:
       bad: |

@@ -39,3 +39,8 @@ Good:
 create policy p on public.notes for select using (auth.uid() = user_id);
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/862.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

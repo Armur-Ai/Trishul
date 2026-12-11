@@ -39,3 +39,9 @@ Good:
 "use client"; const sb = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/798.html
+- https://cwe.mitre.org/data/definitions/312.html
+- https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
+

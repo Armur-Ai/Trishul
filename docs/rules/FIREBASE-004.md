@@ -38,3 +38,8 @@ Good:
 match /notes/{id} { allow read, write: if request.auth != null && request.auth.uid == resource.data.ownerId; }
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/732.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

@@ -39,3 +39,8 @@ Good:
 match /users/{userId}/{file} { allow write: if request.auth != null && request.auth.uid == userId; }
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/668.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

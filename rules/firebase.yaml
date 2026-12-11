@@ -15,7 +15,9 @@ rules:
     file_kinds: [config]
     cwe: [CWE-284]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/284.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: "Gate the rule behind an ownership/auth predicate (e.g. if request.auth != null && request.auth.uid == resource.data.ownerId); never ship allow read, write: if true."
     examples:
       bad: |
@@ -38,7 +40,9 @@ rules:
     file_kinds: [config]
     cwe: [CWE-285]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/285.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Scope the rule to the resource owner (e.g. if request.auth != null && request.auth.uid == resource.data.ownerId).
     examples:
       bad: |
@@ -61,7 +65,9 @@ rules:
     file_kinds: [config]
     cwe: [CWE-668]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/668.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Require authentication and ownership before writing, and never leave a match /{allPaths=**} block with an unconditional allow.
     examples:
       bad: |
@@ -83,7 +89,9 @@ rules:
     file_kinds: [config]
     cwe: [CWE-732]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/732.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Remove the catch-all allow or scope it behind auth/ownership, and grant access per-collection with explicit ownership predicates.
     examples:
       bad: |
