@@ -7,6 +7,7 @@ package autofix
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/Armur-Ai/Trishul/internal/findings"
@@ -84,3 +85,15 @@ func Validate(p Patch, src string, before int, rescan func(patched string) int) 
 
 // Registered reports how many fixers are registered (diagnostics/tests).
 func Registered() int { return len(registry) }
+
+// FixableRules returns the rule ids that have a registered fixer, sorted so the
+// result is deterministic. Callers (e.g. the MCP server) use it to advertise
+// which findings can be auto-fixed instead of probing rule by rule.
+func FixableRules() []string {
+	out := make([]string, 0, len(registry))
+	for id := range registry {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
+}

@@ -80,3 +80,36 @@ func TestValidate(t *testing.T) {
 		t.Error("non-reducing patch should fail validation")
 	}
 }
+
+func TestFixableRules_SortedAndComplete(t *testing.T) {
+	rules := FixableRules()
+	if len(rules) != Registered() {
+		t.Fatalf("FixableRules len %d != Registered %d", len(rules), Registered())
+	}
+	// deterministic: sorted ascending
+	for i := 1; i < len(rules); i++ {
+		if rules[i-1] > rules[i] {
+			t.Fatalf("not sorted at %d: %q > %q", i, rules[i-1], rules[i])
+		}
+	}
+	// the known fixers are present
+	want := map[string]bool{
+		"SUPABASE-RLS-001":                false,
+		"EXPLOIT-PY-JINJA-AUTOESCAPE-001": false,
+		"EXPLOIT-WORDPRESS-DEBUG-001":     false,
+		"EXPLOIT-LARAVEL-DEBUG-001":       false,
+		"EXPLOIT-DJANGO-DEBUG-001":        false,
+		"EXPLOIT-FLASK-DEBUG-001":         false,
+		"EXPLOIT-SPRING-H2-CONSOLE-001":   false,
+	}
+	for _, r := range rules {
+		if _, ok := want[r]; ok {
+			want[r] = true
+		}
+	}
+	for r, seen := range want {
+		if !seen {
+			t.Errorf("expected %q in FixableRules", r)
+		}
+	}
+}
