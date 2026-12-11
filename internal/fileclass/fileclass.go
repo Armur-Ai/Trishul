@@ -151,7 +151,13 @@ func isAgentSurface(base string, segs []string) bool {
 }
 
 func isVendored(segs []string) bool {
-	return containsSeg(segs, "vendor", "node_modules", "third_party", "external", ".yarn")
+	return containsSeg(segs,
+		"vendor", "node_modules", "third_party", "external", ".yarn",
+		// Python virtualenvs and installed packages.
+		"venv", ".venv", "site-packages",
+		// Other package managers' checked-out dependency trees.
+		"bower_components", "Pods", ".pnp",
+	)
 }
 
 func isGenerated(p, base string, segs []string, content []byte) bool {

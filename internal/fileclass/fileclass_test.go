@@ -36,6 +36,12 @@ func TestClassify(t *testing.T) {
 		{"third_party", "third_party/zlib/zlib.c", nil, KindVendored},
 		{"external", "src/external/lib.go", nil, KindVendored},
 		{"yarn cache", ".yarn/cache/thing.zip", nil, KindVendored},
+		{"python venv", ".venv/lib/python3.11/site-packages/x.py", nil, KindVendored},
+		{"python venv plain", "venv/bin/activate", nil, KindVendored},
+		{"site-packages", "usr/lib/site-packages/pkg/mod.py", nil, KindVendored},
+		{"bower", "bower_components/jquery/jquery.js", nil, KindVendored},
+		{"cocoapods", "Pods/AFNetworking/AFNetworking.m", nil, KindVendored},
+		{"yarn pnp", ".pnp/foo.js", nil, KindVendored},
 		{"vendored-named file is source", "pkg/vendored.go", nil, KindSource},
 
 		// --- generated ---
