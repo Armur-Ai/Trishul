@@ -107,6 +107,12 @@ func TestClassify(t *testing.T) {
 		{"travis", ".travis.yml", nil, KindCI},
 		{"jenkins", "Jenkinsfile", nil, KindCI},
 		{"circleci", ".circleci/config.yml", nil, KindCI},
+		{"azure pipelines", "azure-pipelines.yml", nil, KindCI},
+		{"drone", ".drone.yml", nil, KindCI},
+		{"bitbucket pipelines", "bitbucket-pipelines.yml", nil, KindCI},
+		{"cloudbuild", "cloudbuild.yaml", nil, KindCI},
+		{"buildkite dir", ".buildkite/pipeline.yml", nil, KindCI},
+		{"woodpecker dir", ".woodpecker/build.yml", nil, KindCI},
 
 		// --- config ---
 		{"yaml", "config/app.yaml", nil, KindConfig},

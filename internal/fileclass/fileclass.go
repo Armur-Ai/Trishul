@@ -66,6 +66,15 @@ var lockfiles = map[string]bool{
 	"deno.lock": true, "gradle.lockfile": true,
 }
 
+// ciBasenames are repo-root CI/CD pipeline definition files.
+var ciBasenames = map[string]bool{
+	".gitlab-ci.yml": true, ".travis.yml": true, "Jenkinsfile": true,
+	"azure-pipelines.yml": true, "azure-pipelines.yaml": true,
+	".drone.yml": true, "bitbucket-pipelines.yml": true,
+	".woodpecker.yml": true, "cloudbuild.yaml": true, "cloudbuild.yml": true,
+	"appveyor.yml": true, ".appveyor.yml": true,
+}
+
 // agentBasenames are basenames that always denote an agent-surface file.
 var agentBasenames = map[string]bool{
 	"CLAUDE.md": true, "AGENTS.md": true, ".cursorrules": true,
@@ -236,10 +245,10 @@ func isCI(base string, segs []string) bool {
 			return true
 		}
 	}
-	if base == ".gitlab-ci.yml" || base == ".travis.yml" || base == "Jenkinsfile" {
+	if ciBasenames[base] {
 		return true
 	}
-	return containsSeg(segs, ".circleci")
+	return containsSeg(segs, ".circleci", ".buildkite", ".woodpecker")
 }
 
 func isConfig(base, ext string) bool {
