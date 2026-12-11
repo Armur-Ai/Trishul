@@ -174,6 +174,24 @@ func TestPathIgnored(t *testing.T) {
 	}
 }
 
+func TestPathIgnored_DoubleStarPrefix(t *testing.T) {
+	c := Default()
+	c.Paths.Ignore = []string{"**/generated/*.go", "**/foo.js"}
+	cases := map[string]bool{
+		"a/b/generated/x.go": true,
+		"generated/x.go":     true,
+		"a/b/foo.js":         true,
+		"foo.js":             true,
+		"a/b/generated/x.ts": false, // not a .go file
+		"src/bar.js":         false,
+	}
+	for p, want := range cases {
+		if got := c.PathIgnored(p); got != want {
+			t.Errorf("PathIgnored(%q)=%v want %v", p, got, want)
+		}
+	}
+}
+
 func TestExplain(t *testing.T) {
 	c := Default()
 	out := c.Explain()

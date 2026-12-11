@@ -196,6 +196,20 @@ func (c Config) PathIgnored(p string) bool {
 				return true
 			}
 		}
+		// A "**/" prefix matches the remainder at any depth (gitignore style),
+		// so "**/generated/*.go" catches "a/b/generated/x.go".
+		if rest, ok := strings.CutPrefix(g, "**/"); ok {
+			if m, _ := path.Match(rest, p); m {
+				return true
+			}
+			for i := 0; i < len(p); i++ {
+				if p[i] == '/' {
+					if m, _ := path.Match(rest, p[i+1:]); m {
+						return true
+					}
+				}
+			}
+		}
 		// bare token: match it as a path segment anywhere
 		if !strings.ContainsAny(g, "*?[/") {
 			for _, seg := range strings.Split(p, "/") {
