@@ -86,7 +86,37 @@ func Load(path string) (Config, error) {
 	if c.Comments.MaxSummary <= 0 {
 		c.Comments.MaxSummary = 25
 	}
+	if err := c.Validate(); err != nil {
+		return c, fmt.Errorf("%s: %w", path, err)
+	}
 	return c, nil
+}
+
+var (
+	validSeverities = map[string]bool{
+		"CRITICAL": true, "HIGH": true, "MEDIUM": true, "LOW": true, "INFO": true,
+	}
+	validModes = map[string]bool{"block": true, "comment": true, "monitor": true}
+)
+
+// Validate checks that policy values are drawn from the known closed sets, so a
+// typo such as block_on: [CRITICL] or mode: coment fails loudly at load time
+// rather than silently never blocking or never commenting.
+func (c Config) Validate() error {
+	for _, s := range c.Gate.BlockOn {
+		if !validSeverities[strings.ToUpper(strings.TrimSpace(s))] {
+			return fmt.Errorf("gate.block_on: unknown severity %q (want one of CRITICAL, HIGH, MEDIUM, LOW, INFO)", s)
+		}
+	}
+	for id, o := range c.Rules {
+		if o.Severity != "" && !validSeverities[strings.ToUpper(strings.TrimSpace(o.Severity))] {
+			return fmt.Errorf("rules.%s.severity: unknown severity %q", id, o.Severity)
+		}
+		if o.Mode != "" && !validModes[strings.ToLower(strings.TrimSpace(o.Mode))] {
+			return fmt.Errorf("rules.%s.mode: unknown mode %q (want one of block, comment, monitor)", id, o.Mode)
+		}
+	}
+	return nil
 }
 
 // ResolveRule returns the effective override for a rule id, applying an exact

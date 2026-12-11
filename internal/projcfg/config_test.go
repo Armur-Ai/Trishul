@@ -71,6 +71,27 @@ func TestLoad_RejectsUnknownKeys(t *testing.T) {
 	}
 }
 
+func TestLoad_RejectsUnknownSeverity(t *testing.T) {
+	_, err := Load(writeCfg(t, "gate:\n  block_on: [CRITICL]\n"))
+	if err == nil || !strings.Contains(err.Error(), "block_on") {
+		t.Errorf("typo'd severity should be rejected, got %v", err)
+	}
+}
+
+func TestLoad_RejectsUnknownRuleMode(t *testing.T) {
+	_, err := Load(writeCfg(t, "rules:\n  AGENT-EXEC-002:\n    mode: coment\n"))
+	if err == nil || !strings.Contains(err.Error(), "mode") {
+		t.Errorf("typo'd rule mode should be rejected, got %v", err)
+	}
+}
+
+func TestLoad_RejectsUnknownRuleSeverity(t *testing.T) {
+	_, err := Load(writeCfg(t, "rules:\n  AGENT-EXEC-002:\n    severity: SEVERE\n"))
+	if err == nil || !strings.Contains(err.Error(), "severity") {
+		t.Errorf("typo'd rule severity should be rejected, got %v", err)
+	}
+}
+
 func TestResolveRule_MostSpecificGlobWins(t *testing.T) {
 	c := Default()
 	c.Rules = map[string]RuleOverride{
