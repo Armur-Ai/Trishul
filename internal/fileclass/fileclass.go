@@ -189,7 +189,9 @@ func isGenerated(p, base string, segs []string, content []byte) bool {
 	if isGeneratedBasename(base) {
 		return true
 	}
-	if containsSeg(segs, "dist", "build", ".next") {
+	if containsSeg(segs,
+		"dist", "build", ".next", ".nuxt", ".svelte-kit", ".output",
+		"__pycache__", ".turbo", ".parcel-cache", ".angular", ".docusaurus") {
 		return true
 	}
 	return hasGeneratedHeader(content)
