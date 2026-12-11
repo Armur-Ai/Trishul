@@ -55,3 +55,26 @@ func TestCatalogValidate_CatchesBadFields(t *testing.T) {
 		t.Errorf("want >=4 errors (title,severity,confidence,maturity,mode), got %d: %v", len(errs), errs)
 	}
 }
+
+func TestCatalogValidate_CatchesMalformedCWE(t *testing.T) {
+	c := &Catalog{byID: map[string]RuleDef{}, order: []string{"R"}}
+	c.byID["R"] = RuleDef{
+		ID: "R", Title: "ok", DefaultSeverity: "HIGH", DefaultConfidence: 0.5,
+		Maturity: MaturityStable, CWE: []string{"CWE-79", "CWE798", "CW-22"},
+	}
+	errs := c.Validate()
+	if len(errs) != 2 {
+		t.Fatalf("want 2 malformed-CWE errors (CWE798, CW-22), got %d: %v", len(errs), errs)
+	}
+}
+
+func TestCatalogValidate_AcceptsWellFormedCWE(t *testing.T) {
+	c := &Catalog{byID: map[string]RuleDef{}, order: []string{"R"}}
+	c.byID["R"] = RuleDef{
+		ID: "R", Title: "ok", DefaultSeverity: "HIGH", DefaultConfidence: 0.5,
+		Maturity: MaturityStable, CWE: []string{"CWE-79", "cwe-798"},
+	}
+	if errs := c.Validate(); len(errs) != 0 {
+		t.Errorf("well-formed CWEs should pass: %v", errs)
+	}
+}

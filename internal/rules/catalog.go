@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -152,6 +153,11 @@ var validSeverity = map[string]bool{"CRITICAL": true, "HIGH": true, "MEDIUM": tr
 var validMaturity = map[Maturity]bool{MaturityStable: true, MaturityBeta: true, MaturityExperimental: true}
 var validMode = map[Mode]bool{ModeBlock: true, ModeComment: true, ModeMonitor: true}
 
+// cweRe matches a canonical CWE identifier, e.g. CWE-798. A typo such as
+// "CWE798" or "CW-22" would break the MITRE helpUri links emitted in SARIF, so
+// the catalog gate rejects it.
+var cweRe = regexp.MustCompile(`^CWE-[0-9]+$`)
+
 // Validate checks required fields and enum values for every rule, returning all
 // problems (not just the first) so a contributor can fix them in one pass.
 func (c *Catalog) Validate() []error {
@@ -172,6 +178,11 @@ func (c *Catalog) Validate() []error {
 		}
 		if d.ModeDefault != "" && !validMode[d.ModeDefault] {
 			errs = append(errs, fmt.Errorf("%s: invalid mode_default %q", id, d.ModeDefault))
+		}
+		for _, cwe := range d.CWE {
+			if !cweRe.MatchString(strings.ToUpper(strings.TrimSpace(cwe))) {
+				errs = append(errs, fmt.Errorf("%s: malformed CWE %q (want CWE-<number>)", id, cwe))
+			}
 		}
 	}
 	return errs
