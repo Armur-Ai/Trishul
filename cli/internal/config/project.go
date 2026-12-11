@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 )
@@ -32,12 +33,8 @@ type ProjectConfig struct {
 // deprecated legacy .vibescan.yml for backward compatibility (see
 // docs/rename-vibescan-to-trishul.md). The canonical name always wins.
 func LoadProjectConfig(dir string) (*ProjectConfig, error) {
-	prefix := ""
-	if dir != "" && dir != "." {
-		prefix = dir + "/"
-	}
-	path := prefix + ".trishul.yml"
-	legacyPath := prefix + ".vibescan.yml"
+	path := filepath.Join(dir, ".trishul.yml")
+	legacyPath := filepath.Join(dir, ".vibescan.yml")
 
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
