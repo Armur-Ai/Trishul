@@ -142,8 +142,14 @@ func (c Config) ResolveRule(id string) RuleOverride {
 	if len(cands) == 0 {
 		return RuleOverride{}
 	}
+	// Most specific (longest non-wildcard prefix) wins; ties break on the pattern
+	// string so the result is deterministic regardless of map iteration order.
 	sort.Slice(cands, func(i, j int) bool {
-		return specificity(cands[i].pat) > specificity(cands[j].pat)
+		si, sj := specificity(cands[i].pat), specificity(cands[j].pat)
+		if si != sj {
+			return si > sj
+		}
+		return cands[i].pat < cands[j].pat
 	})
 	return cands[0].ov
 }

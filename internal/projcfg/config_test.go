@@ -106,6 +106,30 @@ func TestResolveRule_MostSpecificGlobWins(t *testing.T) {
 	}
 }
 
+func TestResolveRule_EqualSpecificityIsDeterministic(t *testing.T) {
+	// Two globs with equal leading-non-wildcard length both match "ABCD". The
+	// winner must be stable across runs (tiebreak on the pattern string), not
+	// dependent on map iteration order.
+	c := Default()
+	c.Rules = map[string]RuleOverride{
+		"AB*":  {Mode: "monitor"},
+		"AB?D": {Mode: "comment"},
+	}
+	first := c.ResolveRule("ABCD").Mode
+	if first == "" {
+		t.Fatal("expected one of the globs to match ABCD")
+	}
+	for i := 0; i < 50; i++ {
+		if got := c.ResolveRule("ABCD").Mode; got != first {
+			t.Fatalf("nondeterministic resolution: got %q then %q", first, got)
+		}
+	}
+	// "AB*" sorts before "AB?D" ('*' < '?'), so it wins the tie.
+	if first != "monitor" {
+		t.Errorf("tiebreak winner = %q, want monitor", first)
+	}
+}
+
 func TestResolveRule_ExactBeatsGlob(t *testing.T) {
 	c := Default()
 	c.Rules = map[string]RuleOverride{
