@@ -80,6 +80,27 @@ func TestThirdPartyMarkers(t *testing.T) {
 	}
 }
 
+func TestCheckovAndTrivyMarkers(t *testing.T) {
+	// Checkov skip with a reason and a rule id.
+	ck := ScanFile("main.tf", []byte("resource x {} # checkov:skip=CKV_AWS_20: public bucket is intentional\n"))
+	if len(ck) != 1 || ck[0].Marker != MarkerCheckov || ck[0].RuleID != "CKV_AWS_20" || ck[0].Reason == "" {
+		t.Fatalf("checkov marker wrong: %+v", ck)
+	}
+	// Trivy ignore names a rule id.
+	tv := ScanFile("main.tf", []byte("resource y {} # trivy:ignore:AVD-AWS-0089\n"))
+	if len(tv) != 1 || tv[0].Marker != MarkerTrivy || tv[0].RuleID != "AVD-AWS-0089" {
+		t.Fatalf("trivy marker wrong: %+v", tv)
+	}
+	// Both are rule-specific (not wildcard), so they only suppress their own id.
+	ix := NewIndex(ck)
+	if _, ok := ix.Suppressed("main.tf", 1, "CKV_AWS_20"); !ok {
+		t.Error("checkov marker should suppress its own rule id")
+	}
+	if _, ok := ix.Suppressed("main.tf", 1, "OTHER"); ok {
+		t.Error("checkov marker should not suppress a different rule")
+	}
+}
+
 func TestIndex_SameLineAndLineAbove(t *testing.T) {
 	src := []byte("// trishul-ignore[R1]: above\nvulnerable()\nother() // trishul-ignore[R2]: same\n")
 	ix := NewIndex(ScanFile("a.go", src))

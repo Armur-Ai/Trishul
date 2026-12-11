@@ -8,7 +8,9 @@
 //
 // A marker with no reason does NOT suppress — silent ignores are exactly the
 // thing a reviewer needs to see. For interop, bare third-party markers are also
-// honored: nosec, nosemgrep and gitleaks:allow (each optionally naming a rule).
+// honored: nosec, nosemgrep and gitleaks:allow (each optionally naming a rule),
+// plus the IaC scanners' inline skips checkov:skip=<id>[:reason] and
+// trivy:ignore:<id>.
 //
 // A marker on line N suppresses matching findings on line N and line N+1 (the
 // "same line or the line above" rule), so a comment can sit above the code.
@@ -30,6 +32,8 @@ const (
 	MarkerNosec     Marker = "nosec"
 	MarkerNosemgrep Marker = "nosemgrep"
 	MarkerGitleaks  Marker = "gitleaks:allow"
+	MarkerCheckov   Marker = "checkov:skip"
+	MarkerTrivy     Marker = "trivy:ignore"
 )
 
 // Suppression is one parsed marker.
@@ -51,6 +55,10 @@ var (
 	reNosec     = regexp.MustCompile(`\bnosec\b(?:\s+([A-Za-z0-9,._-]+))?`)
 	reNosemgrep = regexp.MustCompile(`\bnosemgrep\b(?:\s*:\s*([A-Za-z0-9,._-]+))?`)
 	reGitleaks  = regexp.MustCompile(`gitleaks:allow`)
+	// Checkov: `checkov:skip=CKV_AWS_20:optional reason`.
+	reCheckov = regexp.MustCompile(`checkov:skip=([A-Za-z0-9_.*-]+)(?::\s*(.+?))?\s*$`)
+	// Trivy/tfsec: `trivy:ignore:AVD-AWS-0089` (ignores trailing exp:/ws: fields).
+	reTrivy = regexp.MustCompile(`trivy:ignore:([A-Za-z0-9_.*-]+)`)
 )
 
 // ScanFile parses all suppression markers in content, matching anywhere on each
@@ -111,6 +119,17 @@ func ScanFileLang(path string, content []byte, lang lexctx.Lang) []Suppression {
 		}
 		if loc := reGitleaks.FindStringIndex(line); loc != nil && inComment(ln, loc[0]) {
 			out = append(out, Suppression{Path: path, Line: ln, Marker: MarkerGitleaks})
+		}
+		if loc := reCheckov.FindStringSubmatchIndex(line); loc != nil && inComment(ln, loc[0]) {
+			out = append(out, Suppression{
+				Path: path, Line: ln, Marker: MarkerCheckov,
+				RuleID: group(line, loc, 1), Reason: strings.TrimSpace(group(line, loc, 2)),
+			})
+		}
+		if loc := reTrivy.FindStringSubmatchIndex(line); loc != nil && inComment(ln, loc[0]) {
+			out = append(out, Suppression{
+				Path: path, Line: ln, Marker: MarkerTrivy, RuleID: group(line, loc, 1),
+			})
 		}
 	}
 	return out
