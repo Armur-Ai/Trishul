@@ -60,6 +60,14 @@ func queryEPSSBatch(cveIDs []string) (map[string]EPSSScore, error) {
 		return nil, err
 	}
 
+	return parseEPSSResponse(body)
+}
+
+// parseEPSSResponse decodes a FIRST.org EPSS API response body into a map of
+// CVE id to EPSS score. The API reports the epss/percentile values as strings,
+// which are parsed into floats here. Split out from the HTTP path so the
+// decoding is unit-testable without a network round-trip.
+func parseEPSSResponse(body []byte) (map[string]EPSSScore, error) {
 	var response struct {
 		Data []struct {
 			CVE        string `json:"cve"`

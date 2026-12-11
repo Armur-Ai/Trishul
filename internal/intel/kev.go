@@ -13,14 +13,14 @@ const kevURL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_v
 
 // KEVEntry represents an entry in the CISA Known Exploited Vulnerabilities catalog.
 type KEVEntry struct {
-	CVEID            string `json:"cveID"`
-	VendorProject    string `json:"vendorProject"`
-	Product          string `json:"product"`
+	CVEID             string `json:"cveID"`
+	VendorProject     string `json:"vendorProject"`
+	Product           string `json:"product"`
 	VulnerabilityName string `json:"vulnerabilityName"`
-	DateAdded        string `json:"dateAdded"`
-	ShortDescription string `json:"shortDescription"`
-	DueDate          string `json:"dueDate"`
-	RansomwareUse    string `json:"knownRansomwareCampaignUse"`
+	DateAdded         string `json:"dateAdded"`
+	ShortDescription  string `json:"shortDescription"`
+	DueDate           string `json:"dueDate"`
+	RansomwareUse     string `json:"knownRansomwareCampaignUse"`
 }
 
 var (
@@ -57,19 +57,30 @@ func refreshKEV() {
 		return
 	}
 
+	newCache, err := parseKEVCatalog(body)
+	if err != nil {
+		return
+	}
+	kevCache = newCache
+	kevCacheTime = time.Now()
+}
+
+// parseKEVCatalog decodes a CISA KEV catalog JSON body into a map of CVE id to
+// its catalog entry. Split out from the HTTP refresh path so the decoding is
+// unit-testable without reaching the network.
+func parseKEVCatalog(body []byte) (map[string]KEVEntry, error) {
 	var catalog struct {
 		Vulnerabilities []KEVEntry `json:"vulnerabilities"`
 	}
 	if err := json.Unmarshal(body, &catalog); err != nil {
-		return
+		return nil, err
 	}
 
 	newCache := make(map[string]KEVEntry, len(catalog.Vulnerabilities))
 	for _, v := range catalog.Vulnerabilities {
 		newCache[v.CVEID] = v
 	}
-	kevCache = newCache
-	kevCacheTime = time.Now()
+	return newCache, nil
 }
 
 // IsKEV checks if a CVE ID is in the CISA KEV catalog.
