@@ -1,6 +1,43 @@
 package suppress
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/Armur-Ai/Trishul/internal/lexctx"
+)
+
+func TestScanFileLang_IgnoresMarkerInStringLiteral(t *testing.T) {
+	// A nosec/gitleaks keyword inside a Go string literal must NOT suppress —
+	// it is data, not a reviewer comment.
+	src := []byte("msg := \"nosec and gitleaks:allow are words here\"\n" +
+		"call() // nosec\n")
+	got := ScanFileLang("a.go", src, lexctx.LangFor("a.go"))
+	if len(got) != 1 || got[0].Marker != MarkerNosec || got[0].Line != 2 {
+		t.Fatalf("only the real comment marker on line 2 should count: %+v", got)
+	}
+}
+
+func TestScanFileLang_IgnoresTrishulMarkerInCode(t *testing.T) {
+	// A trishul-ignore appearing in a string (e.g. test data) must not suppress.
+	src := []byte("want := \"trishul-ignore[R1]: not a real suppression\"\n")
+	if got := ScanFileLang("a.go", src, lexctx.LangFor("a.go")); len(got) != 0 {
+		t.Fatalf("marker inside a string literal must not suppress: %+v", got)
+	}
+	// The same text in a real comment does suppress.
+	src2 := []byte("x() // trishul-ignore[R1]: accepted\n")
+	if got := ScanFileLang("a.go", src2, lexctx.LangFor("a.go")); len(got) != 1 {
+		t.Fatalf("marker in a comment should suppress: %+v", got)
+	}
+}
+
+func TestScanFileLang_UnknownLangScansWholeLine(t *testing.T) {
+	// For a comment-less/unknown format the keyword counts anywhere, preserving
+	// ScanFile behavior.
+	src := []byte("\"gitleaks:allow\": true\n")
+	if got := ScanFileLang("data.json", src, lexctx.LangFor("data.json")); len(got) != 1 {
+		t.Fatalf("unknown/comment-less lang should scan whole line: %+v", got)
+	}
+}
 
 func TestTrishulMarker_RequiresReason(t *testing.T) {
 	withReason := []byte("doThing() // trishul-ignore[VIBE-007]: accepted, see TICKET-1\n")

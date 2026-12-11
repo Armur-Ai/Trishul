@@ -18,6 +18,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/Armur-Ai/Trishul/internal/lexctx"
 )
 
 // Marker names the suppression syntax that matched.
@@ -51,35 +53,89 @@ var (
 	reGitleaks  = regexp.MustCompile(`gitleaks:allow`)
 )
 
-// ScanFile parses all suppression markers in content. Line numbers are 1-based.
+// ScanFile parses all suppression markers in content, matching anywhere on each
+// line regardless of lexical context. Line numbers are 1-based. For precision —
+// so a marker string embedded in a string literal or test fixture does not
+// silently suppress a real finding — prefer ScanFileLang with the file's
+// language.
 func ScanFile(path string, content []byte) []Suppression {
+	return ScanFileLang(path, content, lexctx.LangUnknown)
+}
+
+// ScanFileLang is ScanFile but, for a language that has comments, only honors a
+// marker that sits inside a comment. A `nosec` or `gitleaks:allow` appearing in
+// a string literal, in executable code, or in config data is ignored, because a
+// suppression is a deliberate reviewer-visible comment — not any occurrence of
+// the keyword. For LangUnknown (and comment-less formats such as JSON) the scan
+// falls back to the whole-line behavior of ScanFile.
+func ScanFileLang(path string, content []byte, lang lexctx.Lang) []Suppression {
 	var out []Suppression
+
+	checkCtx := langHasComments(lang)
+	var spans []lexctx.Span
+	if checkCtx {
+		spans = lexctx.Classify(lang, content)
+	}
+	// inComment reports whether a marker starting at 0-based byte column col on
+	// 1-based line ln lies in a comment (always true when context is not checked).
+	inComment := func(ln, col int) bool {
+		if !checkCtx {
+			return true
+		}
+		return lexctx.AtLineCol(content, spans, ln, col+1) == lexctx.Comment
+	}
+
 	lines := strings.Split(string(content), "\n")
 	for i, line := range lines {
 		ln := i + 1
-		if m := reTrishul.FindStringSubmatch(line); m != nil {
-			rule := m[1]
+		if loc := reTrishul.FindStringSubmatchIndex(line); loc != nil {
+			if !inComment(ln, loc[0]) {
+				continue
+			}
+			rule := group(line, loc, 1)
 			if rule == "*" {
 				rule = ""
 			}
-			reason := strings.TrimSpace(m[2])
+			reason := strings.TrimSpace(group(line, loc, 2))
 			if reason == "" {
 				continue // reason required
 			}
 			out = append(out, Suppression{Path: path, Line: ln, Marker: MarkerTrishul, RuleID: rule, Reason: reason})
 			continue
 		}
-		if m := reNosec.FindStringSubmatch(line); m != nil {
-			out = append(out, expand(path, ln, MarkerNosec, m[1])...)
+		if loc := reNosec.FindStringSubmatchIndex(line); loc != nil && inComment(ln, loc[0]) {
+			out = append(out, expand(path, ln, MarkerNosec, group(line, loc, 1))...)
 		}
-		if m := reNosemgrep.FindStringSubmatch(line); m != nil {
-			out = append(out, expand(path, ln, MarkerNosemgrep, m[1])...)
+		if loc := reNosemgrep.FindStringSubmatchIndex(line); loc != nil && inComment(ln, loc[0]) {
+			out = append(out, expand(path, ln, MarkerNosemgrep, group(line, loc, 1))...)
 		}
-		if reGitleaks.MatchString(line) {
+		if loc := reGitleaks.FindStringIndex(line); loc != nil && inComment(ln, loc[0]) {
 			out = append(out, Suppression{Path: path, Line: ln, Marker: MarkerGitleaks})
 		}
 	}
 	return out
+}
+
+// group returns capture group n from a FindStringSubmatchIndex result, or "".
+func group(s string, loc []int, n int) string {
+	if 2*n+1 >= len(loc) || loc[2*n] < 0 {
+		return ""
+	}
+	return s[loc[2*n]:loc[2*n+1]]
+}
+
+// langHasComments reports whether lang has a comment syntax that lexctx marks,
+// so a comment-context requirement is meaningful. JSON and markdown have no
+// comments; unknown languages are scanned verbatim.
+func langHasComments(lang lexctx.Lang) bool {
+	switch lang {
+	case lexctx.LangGo, lexctx.LangJS, lexctx.LangTS, lexctx.LangSQL,
+		lexctx.LangPython, lexctx.LangYAML, lexctx.LangTOML,
+		lexctx.LangDockerfile, lexctx.LangShell:
+		return true
+	default:
+		return false
+	}
 }
 
 // expand turns an optional comma-separated rule list into one suppression per
