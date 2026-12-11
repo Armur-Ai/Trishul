@@ -85,10 +85,13 @@ var ciBasenames = map[string]bool{
 	"appveyor.yml": true, ".appveyor.yml": true,
 }
 
-// agentBasenames are basenames that always denote an agent-surface file.
+// agentBasenames are basenames that always denote an agent-surface file: the
+// instruction/rules files coding agents read as directives.
 var agentBasenames = map[string]bool{
-	"CLAUDE.md": true, "AGENTS.md": true, ".cursorrules": true,
-	".windsurfrules": true, "mcp.json": true,
+	"CLAUDE.md": true, "AGENTS.md": true, "GEMINI.md": true,
+	".cursorrules": true, ".windsurfrules": true, ".clinerules": true,
+	"copilot-instructions.md": true, ".aider.conf.yml": true,
+	".goosehints": true, "mcp.json": true,
 }
 
 // langCodes is a curated set of 2-3 letter language codes used to recognise
