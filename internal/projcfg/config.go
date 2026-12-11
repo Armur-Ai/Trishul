@@ -137,14 +137,28 @@ func (c Config) RuleEnabled(id string) bool {
 	return true
 }
 
-// PathIgnored reports whether a path matches any ignore glob. Globs match either
-// the full path or any path segment prefix (so "node_modules" and
-// "test/**" style entries both work via path.Match on the full path, and a bare
-// token matches a leading path component).
+// PathIgnored reports whether a path matches any ignore glob. Matching follows
+// gitignore-like intuition:
+//   - A pattern with wildcards but no slash (e.g. "*.min.js") matches against
+//     the basename, so it applies in every directory.
+//   - A full-path glob ("src/*.go") is matched with path.Match on the whole path.
+//   - A bare token ("node_modules") matches any whole path segment.
+//   - A "dir/**" prefix glob matches the directory and everything under it.
 func (c Config) PathIgnored(p string) bool {
+	base := p
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		base = p[i+1:]
+	}
 	for _, g := range c.Paths.Ignore {
 		if ok, _ := path.Match(g, p); ok {
 			return true
+		}
+		// A slash-less wildcard pattern applies in any directory: match the
+		// basename so "*.min.js" catches "app/bundle.min.js".
+		if !strings.Contains(g, "/") && strings.ContainsAny(g, "*?[") {
+			if ok, _ := path.Match(g, base); ok {
+				return true
+			}
 		}
 		// bare token: match it as a path segment anywhere
 		if !strings.ContainsAny(g, "*?[/") {

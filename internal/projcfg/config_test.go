@@ -114,10 +114,13 @@ func TestPathIgnored(t *testing.T) {
 	cases := map[string]bool{
 		"vendor/x/y.go":       true,
 		"vendor":              true,
-		"app/bundle.min.js":   false, // path.Match "*.min.js" won't match across '/'
+		"app/bundle.min.js":   true, // slash-less wildcard matches basename anywhere
+		"deep/a/b/x.min.js":   true,
 		"bundle.min.js":       true,
 		"a/node_modules/p.js": true,
 		"src/main.go":         false,
+		"src/main.minjs.go":   false, // not a .min.js file
+		"notes.md":            false,
 	}
 	for p, want := range cases {
 		if got := c.PathIgnored(p); got != want {
