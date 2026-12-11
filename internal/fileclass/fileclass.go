@@ -275,6 +275,15 @@ func isTest(base string, segs []string) bool {
 		(strings.HasPrefix(base, "test_") || strings.HasSuffix(base, "_test.py")) {
 		return true
 	}
+	// Ruby (RSpec/minitest) and Elixir conventions.
+	if strings.HasSuffix(base, "_spec.rb") || strings.HasSuffix(base, "_test.rb") ||
+		strings.HasSuffix(base, "_test.exs") {
+		return true
+	}
+	// JVM convention: a class whose name ends in Test/Tests (JUnit, Spock, etc.).
+	if isJVMTestBasename(base) {
+		return true
+	}
 	return containsSeg(segs, "__tests__")
 }
 
@@ -426,6 +435,23 @@ func isReadmeLang(base string) bool {
 		return false
 	}
 	return langCodes[lb[start:end]]
+}
+
+// isJVMTestBasename reports whether base is a JVM source file whose class name
+// ends in Test or Tests (the standard JUnit/TestNG/Spock naming), e.g.
+// UserServiceTest.java or RouterTests.kt.
+func isJVMTestBasename(base string) bool {
+	stem := base
+	for _, ext := range []string{".java", ".kt", ".kts", ".scala", ".groovy"} {
+		if strings.HasSuffix(base, ext) {
+			stem = base[:len(base)-len(ext)]
+			if strings.HasSuffix(stem, "Test") || strings.HasSuffix(stem, "Tests") {
+				return true
+			}
+			return false
+		}
+	}
+	return false
 }
 
 // isConfigJSBasename reports whether base is a *.config.{js,ts,mjs,cjs} file.

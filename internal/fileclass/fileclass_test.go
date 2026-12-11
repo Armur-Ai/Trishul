@@ -134,6 +134,13 @@ func TestClassify(t *testing.T) {
 		{"py test prefix", "tests/test_main.py", nil, KindTest},
 		{"py test suffix", "app/main_test.py", nil, KindTest},
 		{"jest tests dir", "src/__tests__/button.js", nil, KindTest},
+		{"ruby spec", "spec/models/user_spec.rb", nil, KindTest},
+		{"ruby test", "test/user_test.rb", nil, KindTest},
+		{"elixir test", "test/app_test.exs", nil, KindTest},
+		{"junit java", "src/test/java/UserServiceTest.java", nil, KindTest},
+		{"kotlin tests", "src/RouterTests.kt", nil, KindTest},
+		{"scala spec test", "AppTest.scala", nil, KindTest},
+		{"java non-test", "src/main/java/UserService.java", nil, KindSource},
 
 		// --- fixture ---
 		{"testdata", "internal/parser/testdata/sample.go", nil, KindFixture},
