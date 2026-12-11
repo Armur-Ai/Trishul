@@ -30,6 +30,18 @@ func TestScanFileLang_IgnoresTrishulMarkerInCode(t *testing.T) {
 	}
 }
 
+func TestScanFileLang_CFamilyCommentGating(t *testing.T) {
+	// Java: marker in a comment suppresses; the same keyword in a string does not.
+	comment := []byte("doThing(); // nosec\n")
+	if got := ScanFileLang("A.java", comment, lexctx.LangFor("A.java")); len(got) != 1 {
+		t.Fatalf("java comment marker should suppress: %+v", got)
+	}
+	str := []byte("String s = \"nosec appears here\";\n")
+	if got := ScanFileLang("A.java", str, lexctx.LangFor("A.java")); len(got) != 0 {
+		t.Fatalf("java string keyword must not suppress: %+v", got)
+	}
+}
+
 func TestScanFileLang_UnknownLangScansWholeLine(t *testing.T) {
 	// For a comment-less/unknown format the keyword counts anywhere, preserving
 	// ScanFile behavior.

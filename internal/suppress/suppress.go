@@ -131,8 +131,13 @@ func langHasComments(lang lexctx.Lang) bool {
 	switch lang {
 	case lexctx.LangGo, lexctx.LangJS, lexctx.LangTS, lexctx.LangSQL,
 		lexctx.LangPython, lexctx.LangYAML, lexctx.LangTOML,
-		lexctx.LangDockerfile, lexctx.LangShell:
+		lexctx.LangDockerfile, lexctx.LangShell,
+		lexctx.LangC, lexctx.LangCpp, lexctx.LangJava, lexctx.LangKotlin,
+		lexctx.LangCSharp, lexctx.LangSwift, lexctx.LangRust, lexctx.LangScala:
 		return true
+	// PHP is intentionally omitted: lexctx models its // and /* */ comments but
+	// not its # line comments, so a marker in a # comment would be missed.
+	// Falling back to the whole-line scan keeps those suppressions working.
 	default:
 		return false
 	}
