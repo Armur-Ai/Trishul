@@ -50,6 +50,15 @@ var rootDocExts = map[string]bool{
 	".md": true, ".mdx": true, ".markdown": true, ".rst": true, ".adoc": true,
 }
 
+// configBasenames are exact basenames that identify a configuration file but
+// carry no config extension (dependency/tooling manifests and dotfiles).
+var configBasenames = map[string]bool{
+	".editorconfig": true, ".npmrc": true, ".yarnrc": true,
+	".nvmrc": true, ".browserslistrc": true, ".dockerignore": true,
+	"renovate.json": true, ".gitattributes": true,
+	"jsconfig.json": true, "babel.config.json": true,
+}
+
 // configExts are extensions that identify a configuration file.
 var configExts = map[string]bool{
 	".yaml": true, ".yml": true, ".toml": true, ".ini": true,
@@ -263,8 +272,22 @@ func isConfig(base, ext string) bool {
 	if base == "tsconfig.json" || base == "Dockerfile" || base == "Makefile" {
 		return true
 	}
-	if strings.HasPrefix(base, ".eslintrc") {
+	if strings.HasPrefix(base, ".eslintrc") || configBasenames[base] {
 		return true
+	}
+	// Tool rc dotfiles: .prettierrc, .babelrc, .stylelintrc, .prettierrc.json, ...
+	if strings.HasPrefix(base, ".") {
+		stem := base
+		if i := strings.IndexByte(base, '.'); i == 0 {
+			if j := strings.IndexByte(base[1:], '.'); j >= 0 {
+				stem = base[:1+j]
+			}
+		}
+		// Require a meaningful name before "rc" (".babelrc", ".swcrc") so a
+		// stray basename like ".src" is not misread as a config file.
+		if len(stem) >= 6 && strings.HasSuffix(stem, "rc") {
+			return true
+		}
 	}
 	return isConfigJSBasename(base)
 }

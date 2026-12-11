@@ -129,6 +129,15 @@ func TestClassify(t *testing.T) {
 		{"dockerfile", "Dockerfile", nil, KindConfig},
 		{"makefile", "Makefile", nil, KindConfig},
 		{"webpack config", "webpack.config.js", nil, KindConfig},
+		{"prettierrc", ".prettierrc", nil, KindConfig},
+		{"prettierrc json", ".prettierrc.json", nil, KindConfig},
+		{"babelrc", ".babelrc", nil, KindConfig},
+		{"swcrc", ".swcrc", nil, KindConfig},
+		{"editorconfig", ".editorconfig", nil, KindConfig},
+		{"npmrc", ".npmrc", nil, KindConfig},
+		{"renovate", "renovate.json", nil, KindConfig},
+		{"dockerignore", ".dockerignore", nil, KindConfig},
+		{"jsconfig", "jsconfig.json", nil, KindConfig},
 
 		// --- test ---
 		{"go test", "internal/fileclass/fileclass_test.go", nil, KindTest},
