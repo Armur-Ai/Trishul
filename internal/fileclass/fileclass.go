@@ -229,11 +229,19 @@ func isMinified(base string, segs []string, content []byte) bool {
 	return looksMinified(content)
 }
 
+// localeExts are localization/translation resource-file extensions across
+// ecosystems: gettext (.po), XLIFF (.xliff/.xlf), Flutter (.arb), .NET
+// resources (.resx/.resw) and Apple (.strings/.stringsdict).
+var localeExts = map[string]bool{
+	".po": true, ".xliff": true, ".xlf": true, ".arb": true,
+	".resx": true, ".resw": true, ".strings": true, ".stringsdict": true,
+}
+
 func isLocale(base, ext string, segs []string) bool {
 	if containsSeg(segs, "locales", "i18n") {
 		return true
 	}
-	if ext == ".po" || ext == ".xliff" {
+	if localeExts[ext] {
 		return true
 	}
 	if isReadmeLang(base) {
