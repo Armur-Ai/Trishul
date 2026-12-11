@@ -112,6 +112,50 @@ func TestFixWordPressDebug_OtherConstantNotTouched(t *testing.T) {
 	}
 }
 
+func TestFixLaravelDebug(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+		want string
+	}{
+		{"plain", "APP_DEBUG=true", "APP_DEBUG=false"},
+		{"export_spaces", "export APP_DEBUG = true", "export APP_DEBUG = false"},
+		{"double_quoted", `APP_DEBUG="true"`, `APP_DEBUG="false"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "APP_NAME=demo\n" + tc.line + "\n"
+			f := findings.Finding{
+				RuleID:   "EXPLOIT-LARAVEL-DEBUG-001",
+				Location: findings.Location{Path: ".env", StartLine: 2},
+			}
+			p, ok := FixFor(f, src)
+			if !ok {
+				t.Fatal("expected a fix")
+			}
+			patched, err := p.Apply(src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(patched, tc.want) {
+				t.Errorf("want %q in:\n%s", tc.want, patched)
+			}
+			// unrelated line untouched
+			if !strings.Contains(patched, "APP_NAME=demo") {
+				t.Errorf("unrelated line changed:\n%s", patched)
+			}
+		})
+	}
+}
+
+func TestFixLaravelDebug_NonBooleanNotTouched(t *testing.T) {
+	// A non-true value is left for a human (the detector flags 1/on/yes too).
+	src := "APP_DEBUG=1\n"
+	if _, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-LARAVEL-DEBUG-001", Location: findings.Location{StartLine: 1}}, src); ok {
+		t.Error("non-literal-true value should not be auto-fixed")
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)

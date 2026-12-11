@@ -51,6 +51,11 @@ var jinjaAutoescapeFixRe = regexp.MustCompile(`(\bautoescape\s*=\s*)False\b`)
 // the detector (TRUE/True all count), while the prefix is preserved verbatim.
 var wpDebugFixRe = regexp.MustCompile(`(?i)(define\s*\(\s*['"]WP_DEBUG(?:_DISPLAY)?['"]\s*,\s*)true\b`)
 
+// laravelDebugFixRe captures `APP_DEBUG=` (with optional surrounding spaces and
+// an optional opening quote) so the true literal becomes false. Kept to the
+// literal `true` only — a quoted/non-boolean value is left to a human.
+var laravelDebugFixRe = regexp.MustCompile(`(?i)(\bAPP_DEBUG\s*=\s*["']?)true(["']?)`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -59,4 +64,8 @@ func init() {
 	// EXPLOIT-WORDPRESS-DEBUG-001: turn off debug output in wp-config.php by
 	// flipping define('WP_DEBUG'/'WP_DEBUG_DISPLAY', true) to false.
 	Register("EXPLOIT-WORDPRESS-DEBUG-001", lineReplaceFixer(wpDebugFixRe, "${1}false"))
+
+	// EXPLOIT-LARAVEL-DEBUG-001: disable debug mode in a live .env by flipping
+	// APP_DEBUG=true to APP_DEBUG=false on the flagged line.
+	Register("EXPLOIT-LARAVEL-DEBUG-001", lineReplaceFixer(laravelDebugFixRe, "${1}false${2}"))
 }
