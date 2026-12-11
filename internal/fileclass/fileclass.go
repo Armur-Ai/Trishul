@@ -313,8 +313,9 @@ func isTest(base string, segs []string) bool {
 		strings.HasSuffix(base, "_test.exs") {
 		return true
 	}
-	// JVM convention: a class whose name ends in Test/Tests (JUnit, Spock, etc.).
-	if isJVMTestBasename(base) {
+	// Class-naming convention: a class file whose name ends in Test/Tests
+	// (JUnit/Spock on the JVM, xUnit/NUnit on .NET, PHPUnit on PHP).
+	if isClassTestBasename(base) {
 		return true
 	}
 	return containsSeg(segs, "__tests__")
@@ -472,18 +473,15 @@ func isReadmeLang(base string) bool {
 	return langCodes[lb[start:end]]
 }
 
-// isJVMTestBasename reports whether base is a JVM source file whose class name
-// ends in Test or Tests (the standard JUnit/TestNG/Spock naming), e.g.
-// UserServiceTest.java or RouterTests.kt.
-func isJVMTestBasename(base string) bool {
-	stem := base
-	for _, ext := range []string{".java", ".kt", ".kts", ".scala", ".groovy"} {
+// isClassTestBasename reports whether base is a class-based source file whose
+// class name ends in Test or Tests — the standard JUnit/TestNG/Spock (JVM),
+// xUnit/NUnit (.NET) and PHPUnit (PHP) naming, e.g. UserServiceTest.java,
+// RouterTests.kt, OrderTests.cs or PaymentTest.php.
+func isClassTestBasename(base string) bool {
+	for _, ext := range []string{".java", ".kt", ".kts", ".scala", ".groovy", ".cs", ".php"} {
 		if strings.HasSuffix(base, ext) {
-			stem = base[:len(base)-len(ext)]
-			if strings.HasSuffix(stem, "Test") || strings.HasSuffix(stem, "Tests") {
-				return true
-			}
-			return false
+			stem := base[:len(base)-len(ext)]
+			return strings.HasSuffix(stem, "Test") || strings.HasSuffix(stem, "Tests")
 		}
 	}
 	return false

@@ -166,7 +166,10 @@ func TestClassify(t *testing.T) {
 		{"junit java", "src/test/java/UserServiceTest.java", nil, KindTest},
 		{"kotlin tests", "src/RouterTests.kt", nil, KindTest},
 		{"scala spec test", "AppTest.scala", nil, KindTest},
+		{"csharp tests", "tests/OrderServiceTests.cs", nil, KindTest},
+		{"phpunit test", "tests/PaymentTest.php", nil, KindTest},
 		{"java non-test", "src/main/java/UserService.java", nil, KindSource},
+		{"csharp non-test", "src/OrderService.cs", nil, KindSource},
 
 		// --- fixture ---
 		{"testdata", "internal/parser/testdata/sample.go", nil, KindFixture},
