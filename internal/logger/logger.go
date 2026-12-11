@@ -11,19 +11,7 @@ import (
 var log zerolog.Logger
 
 func init() {
-	level := zerolog.InfoLevel
-	if lvl := os.Getenv("LOG_LEVEL"); lvl != "" {
-		switch strings.ToLower(lvl) {
-		case "debug":
-			level = zerolog.DebugLevel
-		case "warn":
-			level = zerolog.WarnLevel
-		case "error":
-			level = zerolog.ErrorLevel
-		case "trace":
-			level = zerolog.TraceLevel
-		}
-	}
+	level := parseLevel(os.Getenv("LOG_LEVEL"))
 
 	output := zerolog.ConsoleWriter{
 		Out:        os.Stderr,
@@ -31,6 +19,28 @@ func init() {
 	}
 
 	log = zerolog.New(output).Level(level).With().Timestamp().Logger()
+}
+
+// parseLevel maps a LOG_LEVEL value (case-insensitive, surrounding whitespace
+// ignored) to a zerolog level. An empty or unrecognized value falls back to
+// InfoLevel.
+func parseLevel(raw string) zerolog.Level {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "trace":
+		return zerolog.TraceLevel
+	case "debug":
+		return zerolog.DebugLevel
+	case "info":
+		return zerolog.InfoLevel
+	case "warn", "warning":
+		return zerolog.WarnLevel
+	case "error":
+		return zerolog.ErrorLevel
+	case "fatal":
+		return zerolog.FatalLevel
+	default:
+		return zerolog.InfoLevel
+	}
 }
 
 // Get returns the global logger instance.
