@@ -49,7 +49,7 @@ func RunPassiveChecks(baseURL string) (*DASTResult, error) {
 		"X-Frame-Options":           "Missing X-Frame-Options — risk of clickjacking",
 		"Content-Security-Policy":   "Missing CSP header — risk of XSS attacks",
 		"Referrer-Policy":           "Missing Referrer-Policy — sensitive URLs may leak via Referer header",
-		"X-XSS-Protection":         "Missing X-XSS-Protection header",
+		"X-XSS-Protection":          "Missing X-XSS-Protection header",
 	}
 
 	for header, message := range headerChecks {
@@ -146,6 +146,17 @@ func RunNucleiScan(baseURL string) (*DASTResult, error) {
 		return &DASTResult{}, nil
 	}
 
+	return &DASTResult{
+		Findings:    parseNucleiOutput(output),
+		TestedPaths: 1,
+		Duration:    time.Since(start).Seconds(),
+	}, nil
+}
+
+// parseNucleiOutput parses Nuclei's JSONL (one JSON object per line) output
+// into DAST findings, skipping blank or malformed lines. Split out from the
+// exec path so the parsing is unit-testable without the nuclei binary.
+func parseNucleiOutput(output []byte) []DASTFinding {
 	var findings []DASTFinding
 	for _, line := range strings.Split(string(output), "\n") {
 		line = strings.TrimSpace(line)
@@ -159,14 +170,11 @@ func RunNucleiScan(baseURL string) (*DASTResult, error) {
 		}
 
 		severity := "MEDIUM"
-		if s, ok := result["info"].(map[string]interface{}); ok {
-			if sv, ok := s["severity"].(string); ok {
-				severity = strings.ToUpper(sv)
-			}
-		}
-
 		name := ""
 		if info, ok := result["info"].(map[string]interface{}); ok {
+			if sv, ok := info["severity"].(string); ok && sv != "" {
+				severity = strings.ToUpper(sv)
+			}
 			if n, ok := info["name"].(string); ok {
 				name = n
 			}
@@ -187,9 +195,5 @@ func RunNucleiScan(baseURL string) (*DASTResult, error) {
 		})
 	}
 
-	return &DASTResult{
-		Findings:    findings,
-		TestedPaths: 1,
-		Duration:    time.Since(start).Seconds(),
-	}, nil
+	return findings
 }
