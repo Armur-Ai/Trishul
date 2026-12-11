@@ -164,13 +164,34 @@ func isGenerated(p, base string, segs []string, content []byte) bool {
 	if lockfiles[base] {
 		return true
 	}
-	if strings.HasSuffix(base, ".pb.go") || strings.HasSuffix(base, "_gen.go") {
+	if isGeneratedBasename(base) {
 		return true
 	}
 	if containsSeg(segs, "dist", "build", ".next") {
 		return true
 	}
 	return hasGeneratedHeader(content)
+}
+
+// generatedSuffixes are filename suffixes that identify machine-generated code
+// across common codegen toolchains (protobuf/gRPC, Dart build_runner, gqlgen
+// and the conventional *_gen / *.generated outputs).
+var generatedSuffixes = []string{
+	".pb.go", ".pb.cc", ".pb.h", // protoc (Go / C++)
+	"_pb2.py", "_pb2_grpc.py", // protoc (Python)
+	".pb.dart", ".g.dart", ".freezed.dart", // Dart/Flutter codegen
+	"_gen.go", ".gen.go", ".generated.go", // Go generators
+}
+
+// isGeneratedBasename reports whether base carries a well-known generated-code
+// filename suffix.
+func isGeneratedBasename(base string) bool {
+	for _, s := range generatedSuffixes {
+		if strings.HasSuffix(base, s) {
+			return true
+		}
+	}
+	return false
 }
 
 func isMinified(base string, segs []string, content []byte) bool {
