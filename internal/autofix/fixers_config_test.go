@@ -156,6 +156,28 @@ func TestFixLaravelDebug_NonBooleanNotTouched(t *testing.T) {
 	}
 }
 
+func TestFixDjangoDebug(t *testing.T) {
+	src := "ALLOWED_HOSTS = ['example.com']\nDEBUG = True\n"
+	f := findings.Finding{
+		RuleID:   "EXPLOIT-DJANGO-DEBUG-001",
+		Location: findings.Location{Path: "settings.py", StartLine: 2},
+	}
+	p, ok := FixFor(f, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, _ := p.Apply(src)
+	if !strings.Contains(patched, "DEBUG = False") {
+		t.Errorf("DEBUG not flipped to False:\n%s", patched)
+	}
+	if strings.Contains(patched, "DEBUG = True") {
+		t.Errorf("True still present:\n%s", patched)
+	}
+	if !strings.Contains(patched, "ALLOWED_HOSTS = ['example.com']") {
+		t.Errorf("unrelated line changed:\n%s", patched)
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)

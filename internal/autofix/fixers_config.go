@@ -56,6 +56,11 @@ var wpDebugFixRe = regexp.MustCompile(`(?i)(define\s*\(\s*['"]WP_DEBUG(?:_DISPLA
 // literal `true` only — a quoted/non-boolean value is left to a human.
 var laravelDebugFixRe = regexp.MustCompile(`(?i)(\bAPP_DEBUG\s*=\s*["']?)true(["']?)`)
 
+// djangoDebugFixRe captures the `DEBUG =` prefix so the Python literal True
+// becomes False. Python booleans are case-sensitive, so True/False keep their
+// capitalisation.
+var djangoDebugFixRe = regexp.MustCompile(`(\bDEBUG\s*=\s*)True\b`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -68,4 +73,8 @@ func init() {
 	// EXPLOIT-LARAVEL-DEBUG-001: disable debug mode in a live .env by flipping
 	// APP_DEBUG=true to APP_DEBUG=false on the flagged line.
 	Register("EXPLOIT-LARAVEL-DEBUG-001", lineReplaceFixer(laravelDebugFixRe, "${1}false${2}"))
+
+	// EXPLOIT-DJANGO-DEBUG-001: ship with debug off by flipping DEBUG = True to
+	// DEBUG = False on the flagged settings line.
+	Register("EXPLOIT-DJANGO-DEBUG-001", lineReplaceFixer(djangoDebugFixRe, "${1}False"))
 }
