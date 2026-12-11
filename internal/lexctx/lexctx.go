@@ -58,15 +58,18 @@ const (
 	LangDockerfile Lang = "dockerfile"
 	// C-family languages share // line comments, /* */ block comments and
 	// "double-quoted" string literals, so they all route through classifyCLike.
-	LangC       Lang = "c"
-	LangCpp     Lang = "cpp"
-	LangJava    Lang = "java"
-	LangKotlin  Lang = "kotlin"
-	LangCSharp  Lang = "csharp"
-	LangSwift   Lang = "swift"
-	LangRust    Lang = "rust"
-	LangPHP     Lang = "php"
-	LangScala   Lang = "scala"
+	LangC      Lang = "c"
+	LangCpp    Lang = "cpp"
+	LangJava   Lang = "java"
+	LangKotlin Lang = "kotlin"
+	LangCSharp Lang = "csharp"
+	LangSwift  Lang = "swift"
+	LangRust   Lang = "rust"
+	LangPHP    Lang = "php"
+	LangScala  Lang = "scala"
+	// LangHCL is HashiCorp Configuration Language (Terraform). It mixes # and //
+	// line comments, /* */ block comments and "double-quoted" string literals.
+	LangHCL     Lang = "hcl"
 	LangUnknown Lang = "unknown"
 )
 
@@ -107,6 +110,8 @@ func LangFor(path string) Lang {
 		return LangPHP
 	case ".scala", ".sc":
 		return LangScala
+	case ".tf", ".tfvars", ".hcl":
+		return LangHCL
 	case ".py":
 		return LangPython
 	case ".sh", ".bash":
@@ -133,7 +138,7 @@ func Classify(lang Lang, src []byte) []Span {
 	switch lang {
 	case LangGo, LangJS, LangTS, LangSQL,
 		LangC, LangCpp, LangJava, LangKotlin, LangCSharp,
-		LangSwift, LangRust, LangPHP, LangScala:
+		LangSwift, LangRust, LangPHP, LangScala, LangHCL:
 		return classifyCLike(lang, src)
 	case LangPython, LangYAML, LangTOML, LangDockerfile:
 		return classifyHash(lang, src)
@@ -303,6 +308,8 @@ func classifyCLike(lang Lang, src []byte) []Span {
 	if lang == LangSQL {
 		lineCmt = "--"
 	}
+	// HCL (Terraform) additionally allows # line comments.
+	hashComment := lang == LangHCL
 	hasBacktick := lang == LangGo || lang == LangJS || lang == LangTS
 	// Single quotes delimit a single-line literal in most C-family languages:
 	// Go rune literals, JS/TS/PHP single-quoted strings, SQL string literals and
@@ -311,8 +318,9 @@ func classifyCLike(lang Lang, src []byte) []Span {
 	// quote-valued char such as '"' is not misread as the start of a string that
 	// swallows the rest of the line. Rust is the exception: there a leading
 	// single quote is usually a lifetime ('a) with no closing quote, so treating
-	// it as a literal would misclassify the rest of the line.
-	hasSingle := lang != LangRust
+	// it as a literal would misclassify the rest of the line. HCL has no
+	// single-quoted literal either, so it is excluded as well.
+	hasSingle := lang != LangRust && lang != LangHCL
 
 	i := 0
 	for i < n {
@@ -320,6 +328,13 @@ func classifyCLike(lang Lang, src []byte) []Span {
 		switch {
 		case hasPrefixAt(src, i, lineCmt):
 			j := i + len(lineCmt)
+			for j < n && src[j] != '\n' {
+				j++
+			}
+			regions = append(regions, Span{i, j, Comment})
+			i = j
+		case hashComment && c == '#':
+			j := i + 1
 			for j < n && src[j] != '\n' {
 				j++
 			}

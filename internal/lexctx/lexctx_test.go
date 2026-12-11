@@ -43,6 +43,9 @@ func TestLangFor(t *testing.T) {
 		{"main.rs", LangRust},
 		{"index.php", LangPHP},
 		{"App.scala", LangScala},
+		{"main.tf", LangHCL},
+		{"vars.tfvars", LangHCL},
+		{"config.hcl", LangHCL},
 		{"notes.txt", LangUnknown},
 		{"noext", LangUnknown},
 		{"MAIN.GO", LangGo}, // case-insensitive extension
@@ -237,6 +240,27 @@ func TestClassifyRustLifetimeNotString(t *testing.T) {
 	// The lifetime position itself stays code (not a literal).
 	if k := At(spans, idx(t, src, "'a>")); k != Code {
 		t.Errorf("rust: lifetime = %q, want Code", k)
+	}
+}
+
+func TestClassifyHCL(t *testing.T) {
+	// HCL mixes # and // line comments with "double-quoted" strings. A # inside
+	// a string is not a comment; a real # or // comment is.
+	src := "bucket = \"my#bucket\" # checkov:skip=CKV_AWS_20: ok\n" +
+		"region = \"us-east-1\" // note\n"
+	spans := Classify(LangHCL, []byte(src))
+	checkContiguous(t, spans, len(src))
+	if k := At(spans, idx(t, src, "my#bucket")); k != StringLit {
+		t.Errorf("hcl: # inside string = %q, want StringLit", k)
+	}
+	if k := At(spans, idx(t, src, "# checkov")); k != Comment {
+		t.Errorf("hcl: # comment = %q, want Comment", k)
+	}
+	if k := At(spans, idx(t, src, "// note")); k != Comment {
+		t.Errorf("hcl: // comment = %q, want Comment", k)
+	}
+	if k := At(spans, idx(t, src, "region")); k != Code {
+		t.Errorf("hcl: code = %q, want Code", k)
 	}
 }
 

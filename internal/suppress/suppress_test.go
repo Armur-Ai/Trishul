@@ -42,6 +42,19 @@ func TestScanFileLang_CFamilyCommentGating(t *testing.T) {
 	}
 }
 
+func TestScanFileLang_HCLCommentGating(t *testing.T) {
+	// A checkov:skip in a real HCL comment suppresses; the same text inside a
+	// string value does not.
+	comment := []byte("resource x {} # checkov:skip=CKV_AWS_20: intentional\n")
+	if got := ScanFileLang("main.tf", comment, lexctx.LangFor("main.tf")); len(got) != 1 {
+		t.Fatalf("hcl comment marker should suppress: %+v", got)
+	}
+	str := []byte("name = \"checkov:skip=CKV_AWS_20\"\n")
+	if got := ScanFileLang("main.tf", str, lexctx.LangFor("main.tf")); len(got) != 0 {
+		t.Fatalf("marker inside an HCL string must not suppress: %+v", got)
+	}
+}
+
 func TestScanFileLang_UnknownLangScansWholeLine(t *testing.T) {
 	// For a comment-less/unknown format the keyword counts anywhere, preserving
 	// ScanFile behavior.

@@ -179,7 +179,8 @@ func langHasComments(lang lexctx.Lang) bool {
 		lexctx.LangPython, lexctx.LangYAML, lexctx.LangTOML,
 		lexctx.LangDockerfile, lexctx.LangShell,
 		lexctx.LangC, lexctx.LangCpp, lexctx.LangJava, lexctx.LangKotlin,
-		lexctx.LangCSharp, lexctx.LangSwift, lexctx.LangRust, lexctx.LangScala:
+		lexctx.LangCSharp, lexctx.LangSwift, lexctx.LangRust, lexctx.LangScala,
+		lexctx.LangHCL:
 		return true
 	// PHP is intentionally omitted: lexctx models its // and /* */ comments but
 	// not its # line comments, so a marker in a # comment would be missed.
