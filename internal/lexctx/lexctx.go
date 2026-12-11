@@ -273,7 +273,13 @@ func classifyCLike(lang Lang, src []byte) []Span {
 		lineCmt = "--"
 	}
 	hasBacktick := lang == LangGo || lang == LangJS || lang == LangTS
-	hasSingle := lang == LangJS || lang == LangTS || lang == LangSQL
+	// Go uses single quotes only for single-line rune literals (which honour
+	// backslash escapes, e.g. '\'' or '\n'); JS/TS use them for strings and SQL
+	// for string literals. In every case the scan is the same: stop at the
+	// closing quote or end of line. Treating Go runes as a literal context is
+	// essential so a quote-valued rune such as '"' is not misread as the start
+	// of a string that then swallows the rest of the line.
+	hasSingle := lang == LangJS || lang == LangTS || lang == LangSQL || lang == LangGo
 
 	i := 0
 	for i < n {

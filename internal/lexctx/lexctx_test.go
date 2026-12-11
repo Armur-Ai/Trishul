@@ -149,6 +149,39 @@ func TestClassifyGoUnterminatedString(t *testing.T) {
 	}
 }
 
+func TestClassifyGoRuneLiteral(t *testing.T) {
+	// A quote-valued rune must be a string/literal context, and code after it
+	// (including a real string on the same line) must classify correctly — the
+	// rune must not be mistaken for the start of a string that eats the line.
+	src := "q := '\"'\ns := \"real\"\n"
+	spans := Classify(LangGo, []byte(src))
+	checkContiguous(t, spans, len(src))
+	if k := At(spans, idx(t, src, `'"'`)); k != StringLit {
+		t.Errorf("rune literal '\"' = %q, want StringLit", k)
+	}
+	// The second assignment's string is its own literal, intact.
+	if k := At(spans, idx(t, src, `"real"`)); k != StringLit {
+		t.Errorf("following string = %q, want StringLit", k)
+	}
+	// The `s` identifier before that string is code, proving the rune closed.
+	if k := At(spans, idx(t, src, "s :=")); k != Code {
+		t.Errorf("code after rune literal = %q, want Code", k)
+	}
+}
+
+func TestClassifyGoRuneEscapedQuote(t *testing.T) {
+	// The escaped single-quote rune '\'' must consume its own closing quote.
+	src := "c := '\\''\nx := 1\n"
+	spans := Classify(LangGo, []byte(src))
+	checkContiguous(t, spans, len(src))
+	if k := At(spans, idx(t, src, `'\''`)); k != StringLit {
+		t.Errorf("escaped-quote rune = %q, want StringLit", k)
+	}
+	if k := At(spans, idx(t, src, "x := 1")); k != Code {
+		t.Errorf("line after escaped-quote rune = %q, want Code", k)
+	}
+}
+
 func TestClassifySQL(t *testing.T) {
 	src := "SELECT * FROM t -- a comment\nWHERE name = 'o''brien' /* blk */ AND x = \"col\"\n"
 	spans := Classify(LangSQL, []byte(src))
