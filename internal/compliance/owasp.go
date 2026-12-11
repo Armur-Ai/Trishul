@@ -1,18 +1,18 @@
 package compliance
 
 import (
-	"github.com/Armur-Ai/Trishul/internal/models"
 	"fmt"
+	"github.com/Armur-Ai/Trishul/internal/models"
 	"strings"
 )
 
 // OWASPCategory represents an OWASP Top 10 2021 category.
 type OWASPCategory struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	FindingCount int   `json:"finding_count"`
-	Status      string `json:"status"` // "pass", "fail", "not_applicable"
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	FindingCount int    `json:"finding_count"`
+	Status       string `json:"status"` // "pass", "fail", "not_applicable"
 }
 
 // OWASPTop10 is the full OWASP Top 10 2021 list.
@@ -84,12 +84,9 @@ func MapFindings(findings []models.Finding) []OWASPCategory {
 	copy(report, OWASPTop10)
 
 	for _, f := range findings {
-		if f.CWE == "" {
+		cwe := models.NormalizeCWE(f.CWE)
+		if cwe == "" {
 			continue
-		}
-		cwe := strings.ToUpper(f.CWE)
-		if !strings.HasPrefix(cwe, "CWE-") {
-			cwe = "CWE-" + cwe
 		}
 
 		if owaspID, ok := CWEToOWASP[cwe]; ok {

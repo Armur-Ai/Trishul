@@ -1,15 +1,15 @@
 package compliance
 
 import (
-	"github.com/Armur-Ai/Trishul/internal/models"
 	"fmt"
+	"github.com/Armur-Ai/Trishul/internal/models"
 	"strings"
 )
 
 // CWETop25Entry represents a single entry in the CWE Top 25 Most Dangerous Software Weaknesses.
 type CWETop25Entry struct {
 	Rank         int    `json:"rank"`
-	ID           string `json:"id"`   // e.g. "CWE-787"
+	ID           string `json:"id"` // e.g. "CWE-787"
 	Name         string `json:"name"`
 	Description  string `json:"description"`
 	FindingCount int    `json:"finding_count"`
@@ -62,12 +62,9 @@ func MapFindingsToCWETop25(findings []models.Finding) []CWETop25Entry {
 	copy(report, CWETop25)
 
 	for _, f := range findings {
-		if f.CWE == "" {
+		cwe := models.NormalizeCWE(f.CWE)
+		if cwe == "" {
 			continue
-		}
-		cwe := strings.ToUpper(f.CWE)
-		if !strings.HasPrefix(cwe, "CWE-") {
-			cwe = "CWE-" + cwe
 		}
 
 		if CWETop25IDs[cwe] {
