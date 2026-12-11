@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Armur-Ai/Trishul/internal/lexctx"
 	"github.com/Armur-Ai/Trishul/internal/suppress"
 )
 
@@ -34,7 +35,7 @@ func ApplySuppressions(fs []Finding, root string) (kept []Finding, suppressed []
 			indexByFile[path] = nil
 			return nil
 		}
-		ix := suppress.NewIndex(suppress.ScanFile(path, data))
+		ix := suppress.NewIndex(suppress.ScanFileLang(path, data, lexctx.LangFor(path)))
 		indexByFile[path] = ix
 		return ix
 	}

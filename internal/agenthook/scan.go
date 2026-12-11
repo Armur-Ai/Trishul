@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/Armur-Ai/Trishul/internal/fileclass"
+	"github.com/Armur-Ai/Trishul/internal/lexctx"
 	"github.com/Armur-Ai/Trishul/internal/suppress"
 )
 
@@ -66,7 +67,7 @@ func scanFile(scan ScanFunc, tmpRoot, relPath string, content []byte) ([]Finding
 // applySuppressions drops findings covered by an inline suppression marker in
 // content (internal/suppress) and any rule excluded by config.
 func applySuppressions(fs []Finding, relPath string, content []byte, cfg Config) []Finding {
-	idx := suppress.NewIndex(suppress.ScanFile(relPath, content))
+	idx := suppress.NewIndex(suppress.ScanFileLang(relPath, content, lexctx.LangFor(relPath)))
 	kept := make([]Finding, 0, len(fs))
 	for _, f := range fs {
 		if cfg.excludes(f.RuleID) {
