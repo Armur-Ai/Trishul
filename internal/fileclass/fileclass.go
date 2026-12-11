@@ -59,7 +59,11 @@ var configExts = map[string]bool{
 var lockfiles = map[string]bool{
 	"go.sum": true, "package-lock.json": true, "yarn.lock": true,
 	"pnpm-lock.yaml": true, "Cargo.lock": true, "poetry.lock": true,
-	"composer.lock": true,
+	"composer.lock": true, "Gemfile.lock": true, "Pipfile.lock": true,
+	"bun.lockb": true, "bun.lock": true, "flake.lock": true,
+	"Package.resolved": true, "mix.lock": true, "Podfile.lock": true,
+	"packages.lock.json": true, "pdm.lock": true, "uv.lock": true,
+	"deno.lock": true, "gradle.lockfile": true,
 }
 
 // agentBasenames are basenames that always denote an agent-surface file.
