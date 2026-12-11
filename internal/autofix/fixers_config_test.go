@@ -178,6 +178,70 @@ func TestFixDjangoDebug(t *testing.T) {
 	}
 }
 
+func TestFixFlaskDebug(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+		want string
+	}{
+		{"run_kwarg", "app.run(debug=True)", "app.run(debug=False)"},
+		{"run_kwarg_more_args", "app.run(host='0.0.0.0', debug=True, port=5000)", "debug=False"},
+		{"attr", "app.debug = True", "app.debug = False"},
+		{"config", "app.config['DEBUG'] = True", "app.config['DEBUG'] = False"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "import flask\n" + tc.line + "\n"
+			f := findings.Finding{
+				RuleID:   "EXPLOIT-FLASK-DEBUG-001",
+				Location: findings.Location{Path: "app.py", StartLine: 2},
+			}
+			p, ok := FixFor(f, src)
+			if !ok {
+				t.Fatal("expected a fix")
+			}
+			patched, _ := p.Apply(src)
+			if !strings.Contains(patched, tc.want) {
+				t.Errorf("want %q in:\n%s", tc.want, patched)
+			}
+			if strings.Contains(patched, "=True") || strings.Contains(patched, "= True") {
+				t.Errorf("True literal still present:\n%s", patched)
+			}
+		})
+	}
+}
+
+func TestFixSpringH2Console(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+	}{
+		{"properties", "spring.h2.console.enabled=true"},
+		{"properties_spaces", "spring.h2.console.enabled = true"},
+		{"yaml_inline", "spring.h2.console.enabled: true"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "server.port=8080\n" + tc.line + "\n"
+			f := findings.Finding{
+				RuleID:   "EXPLOIT-SPRING-H2-CONSOLE-001",
+				Location: findings.Location{Path: "application.properties", StartLine: 2},
+			}
+			p, ok := FixFor(f, src)
+			if !ok {
+				t.Fatal("expected a fix")
+			}
+			patched, _ := p.Apply(src)
+			if !strings.Contains(strings.ToLower(patched), "false") {
+				t.Errorf("not flipped to false:\n%s", patched)
+			}
+			if !strings.Contains(patched, "server.port=8080") {
+				t.Errorf("unrelated line changed:\n%s", patched)
+			}
+		})
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)

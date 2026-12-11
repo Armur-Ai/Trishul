@@ -61,6 +61,15 @@ var laravelDebugFixRe = regexp.MustCompile(`(?i)(\bAPP_DEBUG\s*=\s*["']?)true(["
 // capitalisation.
 var djangoDebugFixRe = regexp.MustCompile(`(\bDEBUG\s*=\s*)True\b`)
 
+// flaskDebugFixRe captures any of the three Flask debug constructs the detector
+// flags — `.run(debug=True)`, `app.debug = True`, `config['DEBUG'] = True` — up
+// to the True literal, so only that literal is flipped to False.
+var flaskDebugFixRe = regexp.MustCompile(`((?:\bdebug\s*=\s*|\[\s*['"]DEBUG['"]\s*\]\s*=\s*))True\b`)
+
+// springH2FixRe captures `h2.console.enabled =`/`:` so the trailing true becomes
+// false, in both properties (=) and YAML (:) forms.
+var springH2FixRe = regexp.MustCompile(`(?i)(h2\.console\.enabled\s*[=:]\s*)true`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -77,4 +86,12 @@ func init() {
 	// EXPLOIT-DJANGO-DEBUG-001: ship with debug off by flipping DEBUG = True to
 	// DEBUG = False on the flagged settings line.
 	Register("EXPLOIT-DJANGO-DEBUG-001", lineReplaceFixer(djangoDebugFixRe, "${1}False"))
+
+	// EXPLOIT-FLASK-DEBUG-001: turn off the interactive debugger by flipping the
+	// debug=True / .debug=True / config['DEBUG']=True on the flagged line.
+	Register("EXPLOIT-FLASK-DEBUG-001", lineReplaceFixer(flaskDebugFixRe, "${1}False"))
+
+	// EXPLOIT-SPRING-H2-CONSOLE-001: disable the H2 web console by flipping
+	// h2.console.enabled=true to false (properties or YAML).
+	Register("EXPLOIT-SPRING-H2-CONSOLE-001", lineReplaceFixer(springH2FixRe, "${1}false"))
 }
