@@ -134,3 +134,31 @@ func TestExtractIssueDetailsUnknownCategory(t *testing.T) {
 		t.Errorf("severity = %q, want UNKNOWN", severity)
 	}
 }
+
+func TestLoadHistoryMissingIsEmpty(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	h, err := LoadHistory()
+	if err != nil {
+		t.Fatalf("LoadHistory: %v", err)
+	}
+	if len(h) != 0 {
+		t.Errorf("expected empty history, got %v", h)
+	}
+}
+
+func TestSaveAndLoadHistoryRoundTrip(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if err := SaveToHistory("task-a"); err != nil {
+		t.Fatalf("SaveToHistory: %v", err)
+	}
+	if err := SaveToHistory("task-b"); err != nil {
+		t.Fatalf("SaveToHistory: %v", err)
+	}
+	h, err := LoadHistory()
+	if err != nil {
+		t.Fatalf("LoadHistory: %v", err)
+	}
+	if len(h) != 2 || h[0] != "task-a" || h[1] != "task-b" {
+		t.Errorf("history = %v, want [task-a task-b] in order", h)
+	}
+}
