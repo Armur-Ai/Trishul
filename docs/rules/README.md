@@ -1,6 +1,6 @@
 # Rule catalog
 
-162 rules. Generated from the rule catalog by `trishul-rulesdoc`; do not edit by hand.
+174 rules. Generated from the rule catalog by `trishul-rulesdoc`; do not edit by hand.
 
 | ID | Title | Severity | Maturity |
 | --- | --- | --- | --- |
@@ -19,6 +19,7 @@
 | [AGENT-MCP-002](AGENT-MCP-002.md) | MCP server fetches and runs remote code | HIGH | stable |
 | [AGENT-MCP-003](AGENT-MCP-003.md) | Secret embedded in MCP server config | HIGH | stable |
 | [AGENT-MCP-004](AGENT-MCP-004.md) | Remote MCP server configured — review its trust | MEDIUM | beta |
+| [AGENT-MCP-005](AGENT-MCP-005.md) | MCP server uses an insecure remote transport | HIGH | stable |
 | [AGENT-OBFS-001](AGENT-OBFS-001.md) | Hidden or bidirectional Unicode concealing text | MEDIUM | stable |
 | [AGENT-OBFS-002](AGENT-OBFS-002.md) | Homoglyph/confusable disguising a security keyword | MEDIUM | stable |
 | [AGENT-OBFS-003](AGENT-OBFS-003.md) | Encoded blob decodes to instruction-like text | HIGH | stable |
@@ -49,6 +50,7 @@
 | [EXPLOIT-DJANGO-INSECURE-TRANSPORT-001](EXPLOIT-DJANGO-INSECURE-TRANSPORT-001.md) | Django production settings disable HTTPS enforcement (SSL redirect / HSTS off) | MEDIUM | stable |
 | [EXPLOIT-DOCKER-ADD-REMOTE-001](EXPLOIT-DOCKER-ADD-REMOTE-001.md) | Dockerfile ADD fetches a remote URL into the image | MEDIUM | stable |
 | [EXPLOIT-DOCKER-CURL-PIPE-001](EXPLOIT-DOCKER-CURL-PIPE-001.md) | Dockerfile pipes a remote script into a shell (curl \| sh) | HIGH | stable |
+| [EXPLOIT-DOCKER-TLS-NOVERIFY-001](EXPLOIT-DOCKER-TLS-NOVERIFY-001.md) | Dockerfile fetches content with TLS verification disabled | HIGH | stable |
 | [EXPLOIT-DOTNET-FORMATTER-001](EXPLOIT-DOTNET-FORMATTER-001.md) | .NET insecure formatter (BinaryFormatter/LosFormatter/...) -> RCE | HIGH | stable |
 | [EXPLOIT-DOTNET-JSONNET-001](EXPLOIT-DOTNET-JSONNET-001.md) | Json.NET TypeNameHandling allows gadget deserialization -> RCE | HIGH | stable |
 | [EXPLOIT-DRUPAL-SETTINGS-001](EXPLOIT-DRUPAL-SETTINGS-001.md) | Drupal settings.php has a dangerous production setting | MEDIUM | stable |
@@ -58,6 +60,12 @@
 | [EXPLOIT-FLASK-DEBUG-001](EXPLOIT-FLASK-DEBUG-001.md) | Flask/Werkzeug debug mode enabled (interactive-debugger RCE surface) | HIGH | stable |
 | [EXPLOIT-GCP-FIREWALL-OPEN-001](EXPLOIT-GCP-FIREWALL-OPEN-001.md) | GCP firewall opens a sensitive port to the internet (0.0.0.0/0) | HIGH | stable |
 | [EXPLOIT-GCP-GCS-PUBLIC-001](EXPLOIT-GCP-GCS-PUBLIC-001.md) | GCS bucket IAM grants access to allUsers/allAuthenticatedUsers (public) | HIGH | stable |
+| [EXPLOIT-GHA-PWN-REQUEST-001](EXPLOIT-GHA-PWN-REQUEST-001.md) | GitHub Actions pull_request_target checks out untrusted PR code (pwn request) | CRITICAL | stable |
+| [EXPLOIT-GHA-SCRIPT-INJECTION-001](EXPLOIT-GHA-SCRIPT-INJECTION-001.md) | GitHub Actions script injection — untrusted ${{ }} expanded in a run: step | HIGH | stable |
+| [EXPLOIT-GO-CMDI-001](EXPLOIT-GO-CMDI-001.md) | OS command injection — dynamic command passed to a shell via exec.Command("sh", "-c", ...) | CRITICAL | stable |
+| [EXPLOIT-GO-FILEPERM-001](EXPLOIT-GO-FILEPERM-001.md) | World-writable file/directory permissions (0777/0666) in Go | MEDIUM | stable |
+| [EXPLOIT-GO-RSA-SHORTKEY-001](EXPLOIT-GO-RSA-SHORTKEY-001.md) | RSA key generated with fewer than 2048 bits | MEDIUM | stable |
+| [EXPLOIT-GO-SQLI-001](EXPLOIT-GO-SQLI-001.md) | SQL injection — SQL statement built with fmt.Sprintf/concatenation in Go | CRITICAL | stable |
 | [EXPLOIT-GO-XSS-001](EXPLOIT-GO-XSS-001.md) | html/template auto-escaping bypassed (template.HTML/JS/URL on a variable) -> XSS | HIGH | stable |
 | [EXPLOIT-GRAPHQL-INTROSPECT-001](EXPLOIT-GRAPHQL-INTROSPECT-001.md) | GraphQL introspection enabled (full schema disclosure) | MEDIUM | stable |
 | [EXPLOIT-GRPC-REFLECTION-001](EXPLOIT-GRPC-REFLECTION-001.md) | gRPC server reflection registered (API surface disclosure) | LOW | stable |
@@ -74,6 +82,7 @@
 | [EXPLOIT-K8S-PRIV-ESCALATION-001](EXPLOIT-K8S-PRIV-ESCALATION-001.md) | Kubernetes container allows privilege escalation | HIGH | stable |
 | [EXPLOIT-K8S-PRIVILEGED-001](EXPLOIT-K8S-PRIVILEGED-001.md) | Kubernetes privileged container | HIGH | stable |
 | [EXPLOIT-K8S-RBAC-WILDCARD-001](EXPLOIT-K8S-RBAC-WILDCARD-001.md) | Kubernetes RBAC rule grants all verbs on all resources (cluster-admin-equivalent) | HIGH | stable |
+| [EXPLOIT-K8S-RUNASROOT-001](EXPLOIT-K8S-RUNASROOT-001.md) | Kubernetes container runs as root (runAsUser: 0) | HIGH | stable |
 | [EXPLOIT-LARAVEL-DEBUG-001](EXPLOIT-LARAVEL-DEBUG-001.md) | Laravel debug mode enabled in a live .env (Ignition RCE + info leak surface) | HIGH | stable |
 | [EXPLOIT-LDAP-INJECT-001](EXPLOIT-LDAP-INJECT-001.md) | LDAP injection — request input concatenated into a search filter | HIGH | stable |
 | [EXPLOIT-LOG4SHELL-REACH-001](EXPLOIT-LOG4SHELL-REACH-001.md) | Log4Shell reachability — request-controlled input logged (RCE if log4j is vulnerable) | HIGH | stable |
@@ -95,6 +104,8 @@
 | [EXPLOIT-PY-CMDI-002](EXPLOIT-PY-CMDI-002.md) | OS command injection — request input in subprocess(shell=True) | CRITICAL | stable |
 | [EXPLOIT-PY-CODEI-001](EXPLOIT-PY-CODEI-001.md) | Python code injection — request input reaches eval()/exec() | CRITICAL | stable |
 | [EXPLOIT-PY-DESER-001](EXPLOIT-PY-DESER-001.md) | Insecure deserialization — pickle on request input | HIGH | stable |
+| [EXPLOIT-PY-JINJA-AUTOESCAPE-001](EXPLOIT-PY-JINJA-AUTOESCAPE-001.md) | Jinja2 autoescape disabled (autoescape=False) -> XSS | HIGH | stable |
+| [EXPLOIT-PY-TARSLIP-001](EXPLOIT-PY-TARSLIP-001.md) | Unsafe tarfile.extractall() without a member filter -> path traversal | HIGH | stable |
 | [EXPLOIT-PY-YAML-LOAD-001](EXPLOIT-PY-YAML-LOAD-001.md) | Unsafe YAML deserialization (yaml.load without SafeLoader → RCE on untrusted input) | HIGH | stable |
 | [EXPLOIT-RAILS-DEBUG-001](EXPLOIT-RAILS-DEBUG-001.md) | Rails consider_all_requests_local=true in production (error pages + stack traces leak) | HIGH | stable |
 | [EXPLOIT-RAILS-FORCE-SSL-001](EXPLOIT-RAILS-FORCE-SSL-001.md) | Rails production disables forced HTTPS (config.force_ssl = false) | MEDIUM | stable |
@@ -132,6 +143,7 @@
 | [EXPLOIT-TF-UNENCRYPTED-VOLUME-001](EXPLOIT-TF-UNENCRYPTED-VOLUME-001.md) | Terraform block storage is unencrypted at rest (encrypted = false) | MEDIUM | stable |
 | [EXPLOIT-TLS-NOVERIFY-001](EXPLOIT-TLS-NOVERIFY-001.md) | TLS certificate verification disabled | HIGH | stable |
 | [EXPLOIT-VERBOSE-ERROR-001](EXPLOIT-VERBOSE-ERROR-001.md) | Verbose error exposure — stack trace / traceback returned to the client | MEDIUM | stable |
+| [EXPLOIT-WEAK-CIPHER-001](EXPLOIT-WEAK-CIPHER-001.md) | Broken symmetric cipher (ECB mode or DES/3DES) | MEDIUM | stable |
 | [EXPLOIT-WEAK-PWHASH-001](EXPLOIT-WEAK-PWHASH-001.md) | Weak password hashing — a fast digest (MD5/SHA-1/SHA-256) is used for a credential | HIGH | stable |
 | [EXPLOIT-WEAK-RANDOM-001](EXPLOIT-WEAK-RANDOM-001.md) | Insecure randomness for a security value (predictable token/secret) | MEDIUM | stable |
 | [EXPLOIT-WORDPRESS-DEBUG-001](EXPLOIT-WORDPRESS-DEBUG-001.md) | WordPress debug mode enabled in wp-config.php | MEDIUM | stable |
