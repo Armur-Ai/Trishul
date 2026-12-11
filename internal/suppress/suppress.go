@@ -51,7 +51,7 @@ type Suppression struct {
 func (s Suppression) Wildcard() bool { return s.RuleID == "" }
 
 var (
-	reTrishul   = regexp.MustCompile(`trishul-ignore(?:\[([A-Za-z0-9*._-]+)\])?\s*:\s*(.+?)\s*$`)
+	reTrishul   = regexp.MustCompile(`trishul-ignore(?:\[([A-Za-z0-9*,._-]+)\])?\s*:\s*(.+?)\s*$`)
 	reNosec     = regexp.MustCompile(`\bnosec\b(?:\s+([A-Za-z0-9,._-]+))?`)
 	reNosemgrep = regexp.MustCompile(`\bnosemgrep\b(?:\s*:\s*([A-Za-z0-9,._-]+))?`)
 	reGitleaks  = regexp.MustCompile(`gitleaks:allow`)
@@ -100,15 +100,16 @@ func ScanFileLang(path string, content []byte, lang lexctx.Lang) []Suppression {
 			if !inComment(ln, loc[0]) {
 				continue
 			}
-			rule := group(line, loc, 1)
-			if rule == "*" {
-				rule = ""
-			}
 			reason := strings.TrimSpace(group(line, loc, 2))
 			if reason == "" {
 				continue // reason required
 			}
-			out = append(out, Suppression{Path: path, Line: ln, Marker: MarkerTrishul, RuleID: rule, Reason: reason})
+			// The rule part may name several comma-separated ids
+			// (trishul-ignore[R1,R2]: reason), each sharing the reason. An empty
+			// or "*" id is a wildcard over every rule on the line.
+			for _, rule := range splitRules(group(line, loc, 1)) {
+				out = append(out, Suppression{Path: path, Line: ln, Marker: MarkerTrishul, RuleID: rule, Reason: reason})
+			}
 			continue
 		}
 		if loc := reNosec.FindStringSubmatchIndex(line); loc != nil && inComment(ln, loc[0]) {
@@ -131,6 +132,32 @@ func ScanFileLang(path string, content []byte, lang lexctx.Lang) []Suppression {
 				Path: path, Line: ln, Marker: MarkerTrivy, RuleID: group(line, loc, 1),
 			})
 		}
+	}
+	return out
+}
+
+// splitRules turns the rule part of a trishul-ignore marker into the rule ids
+// it covers. An empty part, or any "*" token, yields a single wildcard ("").
+// Otherwise it returns one id per non-empty comma-separated token.
+func splitRules(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "*" {
+		return []string{""}
+	}
+	var out []string
+	for _, tok := range strings.Split(raw, ",") {
+		tok = strings.TrimSpace(tok)
+		switch tok {
+		case "":
+			// skip empty token (e.g. trailing comma)
+		case "*":
+			return []string{""} // a wildcard anywhere widens to all rules
+		default:
+			out = append(out, tok)
+		}
+	}
+	if len(out) == 0 {
+		return []string{""}
 	}
 	return out
 }

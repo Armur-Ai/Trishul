@@ -64,6 +64,29 @@ func TestTrishulMarker_RequiresReason(t *testing.T) {
 	}
 }
 
+func TestTrishulMultipleRules(t *testing.T) {
+	s := ScanFile("a.go", []byte("x // trishul-ignore[R1,R2]: both accepted, see TICKET-9\n"))
+	if len(s) != 2 {
+		t.Fatalf("want 2 suppressions, got %d: %+v", len(s), s)
+	}
+	got := map[string]bool{}
+	for _, su := range s {
+		if su.Reason == "" || su.Marker != MarkerTrishul {
+			t.Errorf("bad suppression: %+v", su)
+		}
+		got[su.RuleID] = true
+	}
+	if !got["R1"] || !got["R2"] {
+		t.Errorf("rule ids = %v, want R1 and R2", got)
+	}
+
+	// A "*" among the ids widens to a single wildcard.
+	w := ScanFile("a.go", []byte("x // trishul-ignore[R1,*]: broad\n"))
+	if len(w) != 1 || !w[0].Wildcard() {
+		t.Fatalf("expected one wildcard suppression: %+v", w)
+	}
+}
+
 func TestTrishulWildcard(t *testing.T) {
 	s := ScanFile("a.go", []byte("x // trishul-ignore: blanket reason\n"))
 	if len(s) != 1 || !s[0].Wildcard() {
