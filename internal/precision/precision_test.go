@@ -20,6 +20,19 @@ func TestLoadLabels(t *testing.T) {
 	}
 }
 
+func TestLoadLabels_RejectsInvalidVerdict(t *testing.T) {
+	in := `{"fingerprint_v2":"a","rule_id":"R1","verdict":"tpp"}`
+	if _, err := LoadLabels(strings.NewReader(in)); err == nil ||
+		!strings.Contains(err.Error(), "invalid verdict") {
+		t.Fatalf("typo'd verdict should be rejected, got %v", err)
+	}
+
+	empty := `{"fingerprint_v2":"a","rule_id":"R1"}`
+	if _, err := LoadLabels(strings.NewReader(empty)); err == nil {
+		t.Fatal("missing verdict should be rejected")
+	}
+}
+
 func TestCompute_PrecisionAndReproduces76FP(t *testing.T) {
 	// 50 labels: 1 tp, 11 fp  -> matches the ~76% FP (2% actionable) shape when
 	// we build a representative set. Here: build 49 fp + 1 tp => precision 2%.

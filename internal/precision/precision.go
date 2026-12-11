@@ -64,6 +64,12 @@ func LoadLabels(r io.Reader) ([]Label, error) {
 		if err := json.Unmarshal([]byte(line), &l); err != nil {
 			return nil, fmt.Errorf("labels line %d: %w", ln, err)
 		}
+		// Reject an unrecognized verdict loudly: a typo like "tpp" would
+		// otherwise fall through to the Unclear bucket in Compute and silently
+		// distort the measured precision.
+		if !ValidVerdict(string(l.Verdict)) {
+			return nil, fmt.Errorf("labels line %d: invalid verdict %q (want tp, tp_benign, fp or unclear)", ln, l.Verdict)
+		}
 		out = append(out, l)
 	}
 	return out, sc.Err()
