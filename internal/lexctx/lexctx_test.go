@@ -30,6 +30,19 @@ func TestLangFor(t *testing.T) {
 		{"Dockerfile", LangDockerfile},
 		{"Dockerfile.prod", LangDockerfile},
 		{"service.Dockerfile", LangDockerfile},
+		{"main.c", LangC},
+		{"lib.h", LangC},
+		{"app.cc", LangCpp},
+		{"app.cpp", LangCpp},
+		{"app.hpp", LangCpp},
+		{"Main.java", LangJava},
+		{"Main.kt", LangKotlin},
+		{"build.kts", LangKotlin},
+		{"Program.cs", LangCSharp},
+		{"App.swift", LangSwift},
+		{"main.rs", LangRust},
+		{"index.php", LangPHP},
+		{"App.scala", LangScala},
 		{"notes.txt", LangUnknown},
 		{"noext", LangUnknown},
 		{"MAIN.GO", LangGo}, // case-insensitive extension
@@ -179,6 +192,51 @@ func TestClassifyGoRuneEscapedQuote(t *testing.T) {
 	}
 	if k := At(spans, idx(t, src, "x := 1")); k != Code {
 		t.Errorf("line after escaped-quote rune = %q, want Code", k)
+	}
+}
+
+func TestClassifyCFamily(t *testing.T) {
+	// Java: a // in a string stays a string; a real // comment is a comment; a
+	// char literal holding a double quote does not start a string.
+	java := "String s = \"// not a comment\";\nchar c = '\"';\n// real comment\nint x = 1;\n"
+	spans := Classify(LangJava, []byte(java))
+	checkContiguous(t, spans, len(java))
+	if k := At(spans, idx(t, java, "// not a comment")); k != StringLit {
+		t.Errorf("java: slashes in string = %q, want StringLit", k)
+	}
+	if k := At(spans, idx(t, java, `'"'`)); k != StringLit {
+		t.Errorf("java: char literal '\"' = %q, want StringLit", k)
+	}
+	if k := At(spans, idx(t, java, "// real comment")); k != Comment {
+		t.Errorf("java: line comment = %q, want Comment", k)
+	}
+	if k := At(spans, idx(t, java, "int x")); k != Code {
+		t.Errorf("java: code after comment = %q, want Code", k)
+	}
+
+	// C block comment spanning a quote.
+	c := "int a; /* block \" still comment */ int b;\n"
+	cs := Classify(LangC, []byte(c))
+	if k := At(cs, idx(t, c, `" still comment`)); k != Comment {
+		t.Errorf("c: quote in block comment = %q, want Comment", k)
+	}
+	if k := At(cs, idx(t, c, "int b")); k != Code {
+		t.Errorf("c: code after block comment = %q, want Code", k)
+	}
+}
+
+func TestClassifyRustLifetimeNotString(t *testing.T) {
+	// A Rust lifetime ('a) must NOT be treated as an open string literal that
+	// swallows the following string on the same line.
+	src := "fn f<'a>(x: &'a str) -> &str { \"real\" }\n"
+	spans := Classify(LangRust, []byte(src))
+	checkContiguous(t, spans, len(src))
+	if k := At(spans, idx(t, src, `"real"`)); k != StringLit {
+		t.Errorf("rust: string after lifetime = %q, want StringLit", k)
+	}
+	// The lifetime position itself stays code (not a literal).
+	if k := At(spans, idx(t, src, "'a>")); k != Code {
+		t.Errorf("rust: lifetime = %q, want Code", k)
 	}
 }
 

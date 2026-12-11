@@ -56,7 +56,18 @@ const (
 	LangTOML       Lang = "toml"
 	LangJSON       Lang = "json"
 	LangDockerfile Lang = "dockerfile"
-	LangUnknown    Lang = "unknown"
+	// C-family languages share // line comments, /* */ block comments and
+	// "double-quoted" string literals, so they all route through classifyCLike.
+	LangC       Lang = "c"
+	LangCpp     Lang = "cpp"
+	LangJava    Lang = "java"
+	LangKotlin  Lang = "kotlin"
+	LangCSharp  Lang = "csharp"
+	LangSwift   Lang = "swift"
+	LangRust    Lang = "rust"
+	LangPHP     Lang = "php"
+	LangScala   Lang = "scala"
+	LangUnknown Lang = "unknown"
 )
 
 // Span is a half-open byte range [Start, End) with a lexical Kind.
@@ -78,6 +89,24 @@ func LangFor(path string) Lang {
 		return LangJS
 	case ".ts", ".tsx":
 		return LangTS
+	case ".c", ".h":
+		return LangC
+	case ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".hxx":
+		return LangCpp
+	case ".java":
+		return LangJava
+	case ".kt", ".kts":
+		return LangKotlin
+	case ".cs":
+		return LangCSharp
+	case ".swift":
+		return LangSwift
+	case ".rs":
+		return LangRust
+	case ".php":
+		return LangPHP
+	case ".scala", ".sc":
+		return LangScala
 	case ".py":
 		return LangPython
 	case ".sh", ".bash":
@@ -102,7 +131,9 @@ func LangFor(path string) Lang {
 // single Code span covering everything is returned.
 func Classify(lang Lang, src []byte) []Span {
 	switch lang {
-	case LangGo, LangJS, LangTS, LangSQL:
+	case LangGo, LangJS, LangTS, LangSQL,
+		LangC, LangCpp, LangJava, LangKotlin, LangCSharp,
+		LangSwift, LangRust, LangPHP, LangScala:
 		return classifyCLike(lang, src)
 	case LangPython, LangYAML, LangTOML, LangDockerfile:
 		return classifyHash(lang, src)
@@ -273,13 +304,15 @@ func classifyCLike(lang Lang, src []byte) []Span {
 		lineCmt = "--"
 	}
 	hasBacktick := lang == LangGo || lang == LangJS || lang == LangTS
-	// Go uses single quotes only for single-line rune literals (which honour
-	// backslash escapes, e.g. '\'' or '\n'); JS/TS use them for strings and SQL
-	// for string literals. In every case the scan is the same: stop at the
-	// closing quote or end of line. Treating Go runes as a literal context is
-	// essential so a quote-valued rune such as '"' is not misread as the start
-	// of a string that then swallows the rest of the line.
-	hasSingle := lang == LangJS || lang == LangTS || lang == LangSQL || lang == LangGo
+	// Single quotes delimit a single-line literal in most C-family languages:
+	// Go rune literals, JS/TS/PHP single-quoted strings, SQL string literals and
+	// C/C++/Java/Kotlin/C#/Swift/Scala character literals (all honouring
+	// backslash escapes). Scanning them as literals is essential so a
+	// quote-valued char such as '"' is not misread as the start of a string that
+	// swallows the rest of the line. Rust is the exception: there a leading
+	// single quote is usually a lifetime ('a) with no closing quote, so treating
+	// it as a literal would misclassify the rest of the line.
+	hasSingle := lang != LangRust
 
 	i := 0
 	for i < n {
