@@ -39,3 +39,8 @@ Good:
 "react": "18.3.1"
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/1357.html
+- https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
+

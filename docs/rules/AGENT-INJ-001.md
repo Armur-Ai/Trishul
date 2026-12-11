@@ -40,3 +40,8 @@ Good:
 // Build the project with `go build ./...`
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/94.html
+- https://owasp.org/Top10/A03_2021-Injection/
+

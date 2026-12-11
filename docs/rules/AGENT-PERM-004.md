@@ -39,3 +39,8 @@ Good:
 NODE_TLS_REJECT_UNAUTHORIZED=1
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/732.html
+- https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
+

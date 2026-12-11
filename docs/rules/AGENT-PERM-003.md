@@ -39,3 +39,8 @@ Good:
 claude
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/250.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

@@ -40,3 +40,7 @@ Good:
 "command": "local-mcp-server", "args": []
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/829.html
+

@@ -39,3 +39,8 @@ Good:
 messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: req.body.question }]
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/94.html
+- https://owasp.org/Top10/A03_2021-Injection/
+

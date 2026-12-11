@@ -39,3 +39,9 @@ Good:
 app.post('/login', rateLimit({ windowMs: 60000, max: 10 }), loginHandler)
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/307.html
+- https://cwe.mitre.org/data/definitions/770.html
+- https://owasp.org/Top10/A04_2021-Insecure_Design/
+

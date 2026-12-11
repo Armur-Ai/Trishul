@@ -39,3 +39,8 @@ Good:
 // call /api/chat (a server route) which holds OPENAI_API_KEY server-side
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/200.html
+- https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
+

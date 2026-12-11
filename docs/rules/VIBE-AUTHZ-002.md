@@ -39,3 +39,8 @@ Good:
 const doc = await prisma.note.findUnique({ where: { id: params.id, userId: session.user.id } })
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/639.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

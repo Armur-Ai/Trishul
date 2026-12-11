@@ -39,3 +39,8 @@ Good:
 "command": "my-mcp-server", "args": []
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/829.html
+- https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
+

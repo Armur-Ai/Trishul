@@ -39,3 +39,9 @@ Good:
 Run `go test ./...` and report any failures.
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/77.html
+- https://cwe.mitre.org/data/definitions/94.html
+- https://owasp.org/Top10/A03_2021-Injection/
+

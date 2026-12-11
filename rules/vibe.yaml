@@ -17,7 +17,10 @@ rules:
     file_kinds: [source]
     cwe: [CWE-307, CWE-770]
     owasp: [A04]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/307.html
+      - https://cwe.mitre.org/data/definitions/770.html
+      - https://owasp.org/Top10/A04_2021-Insecure_Design/
     fix: Add a rate limiter (express-rate-limit / @upstash/ratelimit for Node, slowapi for FastAPI/Flask) as middleware on this route, keyed by IP and/or account.
     examples:
       bad: |
@@ -40,7 +43,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-400]
     owasp: [A04]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/400.html
+      - https://owasp.org/Top10/A04_2021-Insecure_Design/
     fix: "Configure an explicit upload size limit (multer `{ limits: { fileSize: N } }`, formidable `maxFileSize`, or a request body size limit)."
     examples:
       bad: |
@@ -63,7 +68,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-20]
     owasp: [A04]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/20.html
+      - https://owasp.org/Top10/A04_2021-Insecure_Design/
     fix: Validate and whitelist the request body with a schema (zod/joi/yup for Node, pydantic for Python) before persisting; never spread raw `req.body` into a DB write.
     examples:
       bad: |
@@ -87,7 +94,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-862]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/862.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: Add an authentication/authorization check at the start of the handler (getServerSession/auth/getToken in Next.js, auth middleware in Express, Depends(get_current_user) in FastAPI) and reject unauthenticated requests before touching data.
     examples:
       bad: |
@@ -110,7 +119,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-639]
     owasp: [A01]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/639.html
+      - https://owasp.org/Top10/A01_2021-Broken_Access_Control/
     fix: "Scope the query to the authenticated principal with an ownership predicate (e.g. where { id, userId: session.user.id }) so callers cannot access records they do not own."
     examples:
       bad: |
@@ -134,7 +145,9 @@ rules:
     file_kinds: [config]
     cwe: [CWE-1104]
     owasp: [A08]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/1104.html
+      - https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
     fix: "Pin the dependency to a published registry version (or an npm: alias), or vendor-review the git/URL source and lock it to an immutable commit SHA."
     examples:
       bad: |
@@ -157,7 +170,9 @@ rules:
     file_kinds: [config]
     cwe: [CWE-1357]
     owasp: [A08]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/1357.html
+      - https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
     fix: Pin to an exact registry version and/or commit a lockfile (package-lock.json / yarn.lock / pnpm-lock.yaml) to freeze the dependency tree.
     examples:
       bad: |
@@ -180,7 +195,9 @@ rules:
     file_kinds: [config]
     cwe: [CWE-494]
     owasp: [A08]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/494.html
+      - https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
     fix: Remove the override or point it at a published registry version; if a git/URL source is required, vendor-review it and pin it to an immutable commit SHA.
     examples:
       bad: |
@@ -204,7 +221,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-94]
     owasp: [A03]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/94.html
+      - https://owasp.org/Top10/A03_2021-Injection/
     fix: Keep untrusted text in a separate, clearly delimited user-role message, validate/escape it, and constrain the model with a fixed, trusted system prompt instead of concatenating user input.
     examples:
       bad: |
@@ -227,7 +246,10 @@ rules:
     file_kinds: [source]
     cwe: [CWE-94, CWE-95]
     owasp: [A03]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/94.html
+      - https://cwe.mitre.org/data/definitions/95.html
+      - https://owasp.org/Top10/A03_2021-Injection/
     fix: Treat model output as untrusted — do not eval/exec it or interpolate it into SQL or HTML; parse into a strict schema, use parameterized queries, and escape before any DOM insertion.
     examples:
       bad: |
@@ -250,7 +272,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-200]
     owasp: [A02]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/200.html
+      - https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
     fix: Never expose a provider API key in client code; call the LLM from a server route/edge function that holds the key as a server-only secret and proxy requests from the browser.
     examples:
       bad: |
@@ -274,7 +298,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-345]
     owasp: [A08]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/345.html
+      - https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
     fix: Verify the event signature against the raw body with the webhook secret (e.g. stripe.webhooks.constructEvent, svix verify, or an HMAC constant-time compare) and reject on failure before using the payload.
     examples:
       bad: |
@@ -297,7 +323,9 @@ rules:
     file_kinds: [source]
     cwe: [CWE-602]
     owasp: [A04]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/602.html
+      - https://owasp.org/Top10/A04_2021-Insecure_Design/
     fix: Enforce the value server-side — look up the price/amount from the product/order record by id, and derive roles/plan from the authenticated session, never from request input.
     examples:
       bad: |
@@ -321,7 +349,9 @@ rules:
     file_kinds: [source, config]
     cwe: [CWE-798]
     owasp: [A05]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/798.html
+      - https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
     fix: Generate a strong random value and inject it via an environment variable or secrets manager; never commit credentials to source control.
     examples:
       bad: |
@@ -344,7 +374,9 @@ rules:
     file_kinds: [source, config]
     cwe: [CWE-798]
     owasp: [A07]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/798.html
+      - https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/
     fix: Replace default credentials with unique, rotated secrets supplied at runtime; never ship admin/admin-style defaults.
     examples:
       bad: |
@@ -367,7 +399,9 @@ rules:
     file_kinds: [source, config]
     cwe: [CWE-295]
     owasp: [A05]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/295.html
+      - https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
     fix: Keep certificate/host verification enabled; fix the underlying trust issue (install the correct CA) instead of disabling validation.
     examples:
       bad: |
@@ -389,7 +423,9 @@ rules:
     file_kinds: [source, config]
     cwe: [CWE-942]
     owasp: [A05]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/942.html
+      - https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
     fix: Replace the `*` origin with an explicit allow-list of trusted origins when credentials are enabled.
     examples:
       bad: |
@@ -412,7 +448,9 @@ rules:
     file_kinds: [source, config]
     cwe: [CWE-489]
     owasp: [A05]
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/489.html
+      - https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
     fix: Disable debug mode in production builds and drive it from an environment-specific configuration that defaults to off.
     examples:
       bad: |
@@ -435,7 +473,8 @@ rules:
     file_kinds: [source]
     cwe: [CWE-1111]
     owasp: []
-    references: []
+    references:
+      - https://cwe.mitre.org/data/definitions/1111.html
     fix: Resolve the outstanding security work before shipping, or track it as a blocking issue; do not leave auth/validation gaps behind a comment.
     examples:
       bad: |

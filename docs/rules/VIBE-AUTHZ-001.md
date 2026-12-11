@@ -39,3 +39,8 @@ Good:
 export async function GET() { const s = await auth(); if (!s) return new Response(null, { status: 401 }); return Response.json(await prisma.user.findMany()) }
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/862.html
+- https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+

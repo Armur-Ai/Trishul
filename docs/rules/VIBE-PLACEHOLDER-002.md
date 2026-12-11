@@ -39,3 +39,8 @@ Good:
 DATABASE_URL = "postgres://app_user:${DB_PASSWORD}@localhost:5432/app"
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/798.html
+- https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/
+

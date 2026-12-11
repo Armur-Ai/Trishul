@@ -41,3 +41,9 @@ Good:
 "postinstall": "tsc -p ."
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/829.html
+- https://cwe.mitre.org/data/definitions/77.html
+- https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
+

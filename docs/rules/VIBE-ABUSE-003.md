@@ -39,3 +39,8 @@ Good:
 const data = userSchema.parse(req.body); await User.create(data)
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/20.html
+- https://owasp.org/Top10/A04_2021-Insecure_Design/
+

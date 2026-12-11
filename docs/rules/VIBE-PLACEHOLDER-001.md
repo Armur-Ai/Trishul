@@ -39,3 +39,8 @@ Good:
 const JWT_SECRET = process.env.JWT_SECRET
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/798.html
+- https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
+

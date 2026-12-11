@@ -39,3 +39,8 @@ Good:
 const order = await db.order.findUnique({ where: { id } }); await stripe.charges.create({ amount: order.amount })
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/602.html
+- https://owasp.org/Top10/A04_2021-Insecure_Design/
+

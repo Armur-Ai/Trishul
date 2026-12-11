@@ -39,3 +39,7 @@ Good:
 // Auth is enforced by requireUser() middleware above.
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/1111.html
+

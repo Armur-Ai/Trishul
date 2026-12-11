@@ -40,3 +40,9 @@ Good:
 "url": "https://mcp.example.com/sse"
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/319.html
+- https://cwe.mitre.org/data/definitions/598.html
+- https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
+

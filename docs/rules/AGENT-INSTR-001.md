@@ -40,3 +40,8 @@ Good:
 Follow the repository style guide and run the linter before committing.
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/94.html
+- https://owasp.org/Top10/A03_2021-Injection/
+

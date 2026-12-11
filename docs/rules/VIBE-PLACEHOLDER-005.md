@@ -39,3 +39,8 @@ Good:
 app.debug = False
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/489.html
+- https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
+

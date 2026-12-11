@@ -39,3 +39,8 @@ Good:
 const upload = multer({ dest: 'uploads/', limits: { fileSize: 5 * 1024 * 1024 } })
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/400.html
+- https://owasp.org/Top10/A04_2021-Insecure_Design/
+

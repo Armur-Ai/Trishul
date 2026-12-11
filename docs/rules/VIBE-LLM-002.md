@@ -39,3 +39,9 @@ Good:
 const parsed = resultSchema.parse(JSON.parse(completion.choices[0].message.content))
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/94.html
+- https://cwe.mitre.org/data/definitions/95.html
+- https://owasp.org/Top10/A03_2021-Injection/
+

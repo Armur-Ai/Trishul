@@ -39,3 +39,8 @@ Good:
 const event = stripe.webhooks.constructEvent(rawBody, req.headers['stripe-signature'], secret)
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/345.html
+- https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/
+

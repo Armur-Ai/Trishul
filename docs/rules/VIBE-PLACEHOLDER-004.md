@@ -38,3 +38,8 @@ Good:
 app.use(cors({ origin: ['https://app.example.com'], credentials: true }))
 ```
 
+## References
+
+- https://cwe.mitre.org/data/definitions/942.html
+- https://owasp.org/Top10/A05_2021-Security_Misconfiguration/
+
