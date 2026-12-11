@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Armur-Ai/Trishul/internal/fileclass"
+	"github.com/Armur-Ai/Trishul/internal/lexctx"
 	"github.com/Armur-Ai/Trishul/internal/logger"
 	"github.com/Armur-Ai/Trishul/internal/redact"
 	utils "github.com/Armur-Ai/Trishul/pkg"
@@ -218,6 +219,18 @@ func scanPlaceholderFile(relPath, content string, isTest bool) []map[string]inte
 	kind := fileclass.ClassifyPath(relPath)
 	skipCreds := kind == fileclass.KindLocale
 
+	// Lexically classify the file once so the TODO-marker check (006) can
+	// require the marker to sit in a real comment. Without this, a line that
+	// merely contains "//" (e.g. a URL inside a string literal) would satisfy
+	// the comment-led heuristic and raise a false positive.
+	contentBytes := []byte(content)
+	lexLang := lexctx.LangFor(relPath)
+	useLex := phUseLexComments(lexLang)
+	var lexSpans []lexctx.Span
+	if useLex {
+		lexSpans = lexctx.Classify(lexLang, contentBytes)
+	}
+
 	// Collected for file-level correlation (checks 002 and 004).
 	hasDefaultUser := false
 	var weakPassLines []int
@@ -230,7 +243,8 @@ func scanPlaceholderFile(relPath, content string, isTest bool) []map[string]inte
 		comment := phIsCommentLine(trimmed)
 
 		// 006 — security TODO markers (comment-only, informational).
-		if rePhCommentLed.MatchString(line) && rePhMarker.MatchString(line) && rePhSecurityWd.MatchString(line) {
+		if loc := rePhMarker.FindStringIndex(line); loc != nil && rePhSecurityWd.MatchString(line) &&
+			phMarkerInComment(useLex, contentBytes, lexSpans, lineNo, loc[0], line) {
 			findings = append(findings, phFinding(
 				relPath, lineNo, "LOW", phCheckTODO, "CWE-1111", "LOW",
 				"Security-related TODO/FIXME/HACK marker indicates an unfinished or intentionally bypassed security control.",
@@ -499,6 +513,34 @@ func phAlnumLower(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// phUseLexComments reports whether lexctx models comments for lang well enough
+// to drive the 006 comment-context check. Languages lexctx does not model (and
+// PHP, whose # comments it does not mark, and comment-less JSON) fall back to
+// the looser comment-led heuristic.
+func phUseLexComments(lang lexctx.Lang) bool {
+	switch lang {
+	case lexctx.LangGo, lexctx.LangJS, lexctx.LangTS, lexctx.LangSQL,
+		lexctx.LangPython, lexctx.LangYAML, lexctx.LangTOML,
+		lexctx.LangDockerfile, lexctx.LangShell,
+		lexctx.LangC, lexctx.LangCpp, lexctx.LangJava, lexctx.LangKotlin,
+		lexctx.LangCSharp, lexctx.LangSwift, lexctx.LangRust, lexctx.LangScala:
+		return true
+	default:
+		return false
+	}
+}
+
+// phMarkerInComment reports whether a TODO/FIXME marker at 0-based byte column
+// col on 1-based lineNo is in a comment. For a lexctx-modeled language it checks
+// the lexical kind at that position (so a marker inside a string literal or a
+// URL does not count); otherwise it falls back to the comment-led heuristic.
+func phMarkerInComment(useLex bool, content []byte, spans []lexctx.Span, lineNo, col int, line string) bool {
+	if useLex {
+		return lexctx.AtLineCol(content, spans, lineNo, col+1) == lexctx.Comment
+	}
+	return rePhCommentLed.MatchString(line)
 }
 
 // phIsCommentLine reports whether a trimmed line is a comment.

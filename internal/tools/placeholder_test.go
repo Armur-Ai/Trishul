@@ -187,6 +187,32 @@ func TestPlaceholder_SecurityTODO_FlaggedLow(t *testing.T) {
 	}
 }
 
+func TestPlaceholder_SecurityTODO_NotInStringLiteral(t *testing.T) {
+	// The "//" belongs to a URL inside a string literal, not a comment. The
+	// TODO/auth words are present but the marker is not in a comment, so 006
+	// must not fire (previously the bare "//" tripped the comment-led check).
+	dir := t.TempDir()
+	phWrite(t, dir, "handler.go",
+		"func h() {\n\tlog.Println(\"TODO validate auth at http://svc/login\")\n}\n")
+
+	findings := phFindings(t, mustRun(t, dir))
+	if tf := phByCheck(findings, "VIBE-PLACEHOLDER-006"); len(tf) != 0 {
+		t.Fatalf("006 must not fire for a marker inside a string literal: %+v", tf)
+	}
+}
+
+func TestPlaceholder_SecurityTODO_TrailingComment(t *testing.T) {
+	// A trailing (inline) comment after real code must still be detected.
+	dir := t.TempDir()
+	phWrite(t, dir, "handler.go",
+		"func h() {\n\tx := 1 // FIXME: missing authorization check\n\t_ = x\n}\n")
+
+	findings := phFindings(t, mustRun(t, dir))
+	if tf := phByCheck(findings, "VIBE-PLACEHOLDER-006"); len(tf) != 1 {
+		t.Fatalf("006 should fire for a trailing security comment, got %d: %+v", len(tf), findings)
+	}
+}
+
 func TestPlaceholder_DefaultCredentials_Flagged(t *testing.T) {
 	dir := t.TempDir()
 	phWrite(t, dir, "db.yaml", "username: admin\npassword: admin\n")
