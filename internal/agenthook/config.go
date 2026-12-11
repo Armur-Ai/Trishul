@@ -89,7 +89,10 @@ func LoadConfig(dir string) Config {
 func (c Config) excludes(ruleID string) bool {
 	for _, p := range c.RulesExclude {
 		if strings.HasSuffix(p, "*") {
-			if strings.HasPrefix(ruleID, strings.TrimSuffix(p, "*")) {
+			// Case-insensitive prefix match, consistent with the exact-match
+			// branch below, so "agent-exec-*" excludes "AGENT-EXEC-001".
+			prefix := strings.TrimSuffix(p, "*")
+			if len(ruleID) >= len(prefix) && strings.EqualFold(ruleID[:len(prefix)], prefix) {
 				return true
 			}
 			continue

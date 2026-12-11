@@ -54,7 +54,9 @@ func TestExcludes(t *testing.T) {
 		{"exact-1", true}, // case-insensitive exact
 		{"AGENT-EXEC-001", true},
 		{"AGENT-EXEC-999", true},
+		{"agent-exec-001", true}, // case-insensitive prefix
 		{"AGENT-INJECT-1", false},
+		{"AGENT-EXEC", false}, // shorter than the prefix
 		{"OTHER", false},
 	} {
 		if got := cfg.excludes(tc.rule); got != tc.want {
