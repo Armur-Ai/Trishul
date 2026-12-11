@@ -1,6 +1,6 @@
 # Rule catalog
 
-174 rules. Generated from the rule catalog by `trishul-rulesdoc`; do not edit by hand.
+175 rules. Generated from the rule catalog by `trishul-rulesdoc`; do not edit by hand.
 
 | ID | Title | Severity | Maturity |
 | --- | --- | --- | --- |
@@ -62,6 +62,7 @@
 | [EXPLOIT-GCP-GCS-PUBLIC-001](EXPLOIT-GCP-GCS-PUBLIC-001.md) | GCS bucket IAM grants access to allUsers/allAuthenticatedUsers (public) | HIGH | stable |
 | [EXPLOIT-GHA-PWN-REQUEST-001](EXPLOIT-GHA-PWN-REQUEST-001.md) | GitHub Actions pull_request_target checks out untrusted PR code (pwn request) | CRITICAL | stable |
 | [EXPLOIT-GHA-SCRIPT-INJECTION-001](EXPLOIT-GHA-SCRIPT-INJECTION-001.md) | GitHub Actions script injection — untrusted ${{ }} expanded in a run: step | HIGH | stable |
+| [EXPLOIT-GHA-UNPINNED-ACTION-001](EXPLOIT-GHA-UNPINNED-ACTION-001.md) | GitHub Actions third-party action pinned to a mutable branch ref (unpinned) | HIGH | stable |
 | [EXPLOIT-GO-CMDI-001](EXPLOIT-GO-CMDI-001.md) | OS command injection — dynamic command passed to a shell via exec.Command("sh", "-c", ...) | CRITICAL | stable |
 | [EXPLOIT-GO-FILEPERM-001](EXPLOIT-GO-FILEPERM-001.md) | World-writable file/directory permissions (0777/0666) in Go | MEDIUM | stable |
 | [EXPLOIT-GO-RSA-SHORTKEY-001](EXPLOIT-GO-RSA-SHORTKEY-001.md) | RSA key generated with fewer than 2048 bits | MEDIUM | stable |
