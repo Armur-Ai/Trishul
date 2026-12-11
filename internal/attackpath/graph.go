@@ -120,11 +120,13 @@ func DefaultChainRules() []ChainRule {
 func BuildGraph(findings []models.Finding) *AttackGraph {
 	graph := &AttackGraph{}
 
-	// Build CWE index
+	// Build CWE index keyed by the canonical CWE id so findings whose tools
+	// report the CWE in a non-standard shape (bare number, no dash, stray
+	// whitespace) still match the canonical ids used by the chain rules.
 	cweFindings := map[string][]models.Finding{}
 	for _, f := range findings {
-		if f.CWE != "" {
-			cweFindings[f.CWE] = append(cweFindings[f.CWE], f)
+		if cwe := models.NormalizeCWE(f.CWE); cwe != "" {
+			cweFindings[cwe] = append(cweFindings[cwe], f)
 		}
 	}
 
