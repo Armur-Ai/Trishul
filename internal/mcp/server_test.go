@@ -389,3 +389,40 @@ func TestHandleScanDiff(t *testing.T) {
 		}
 	})
 }
+
+func TestHandleListFixableRules(t *testing.T) {
+	ctx := context.Background()
+	res, err := handleListFixableRules(ctx, req(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.IsError {
+		t.Fatalf("unexpected error: %s", resultText(t, res))
+	}
+	var out struct {
+		Count        int      `json:"count"`
+		FixableRules []string `json:"fixable_rules"`
+	}
+	if err := json.Unmarshal([]byte(resultText(t, res)), &out); err != nil {
+		t.Fatalf("bad json: %v", err)
+	}
+	if out.Count != len(out.FixableRules) {
+		t.Fatalf("count %d != len %d", out.Count, len(out.FixableRules))
+	}
+	if out.Count == 0 {
+		t.Fatal("expected at least one fixable rule")
+	}
+	// result is sorted (deterministic) and includes a known fixer
+	found := false
+	for i, r := range out.FixableRules {
+		if i > 0 && out.FixableRules[i-1] > r {
+			t.Fatalf("not sorted: %q > %q", out.FixableRules[i-1], r)
+		}
+		if r == "SUPABASE-RLS-001" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected SUPABASE-RLS-001 in fixable rules")
+	}
+}

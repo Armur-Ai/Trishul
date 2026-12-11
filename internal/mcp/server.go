@@ -45,6 +45,7 @@ func StartMCPServer() error {
 	registerGetHistoryTool(s)
 	registerAuditMCPConfigTool(s)
 	registerSuggestFixTool(s)
+	registerListFixableRulesTool(s)
 	registerScanDiffTool(s)
 	registerResources(s)
 
@@ -753,6 +754,29 @@ func handleSuggestFix(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 		Replacement: maskLongTokens(patch.Replacement),
 	}
 
+	jsonBytes, err := json.MarshalIndent(output, "", "  ")
+	if err != nil {
+		return mcp.NewToolResultError(fmt.Sprintf("failed to marshal results: %s", err)), nil
+	}
+	return mcp.NewToolResultText(string(jsonBytes)), nil
+}
+
+func registerListFixableRulesTool(s *server.MCPServer) {
+	tool := mcp.NewTool("trishul_list_fixable_rules",
+		mcp.WithDescription("List the rule IDs for which trishul_suggest_fix can offer a deterministic, local fix. Read-only; takes no arguments. Use it to decide which findings are auto-fixable before calling trishul_suggest_fix."),
+	)
+	s.AddTool(tool, handleListFixableRules)
+}
+
+func handleListFixableRules(_ context.Context, _ mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	rules := autofix.FixableRules()
+	output := struct {
+		Count        int      `json:"count"`
+		FixableRules []string `json:"fixable_rules"`
+	}{
+		Count:        len(rules),
+		FixableRules: rules,
+	}
 	jsonBytes, err := json.MarshalIndent(output, "", "  ")
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("failed to marshal results: %s", err)), nil
