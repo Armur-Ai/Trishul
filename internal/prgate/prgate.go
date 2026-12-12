@@ -66,6 +66,7 @@ func ScanDir(dir string) (*Scan, error) {
 	}
 	log := sarif.FromScanResults(results, "")
 	normalizeSARIF(log, abs)
+	AttachFixes(log, abs)
 	return &Scan{SARIF: log, Findings: FromSARIF(log), Errors: scanErrs}, nil
 }
 
