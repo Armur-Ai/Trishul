@@ -82,12 +82,82 @@ func FixFor(f findings.Finding, src string) (Patch, bool) {
 // only when the patched file produces strictly fewer findings than before (the
 // fix removed at least the target without adding new ones). rescan returns the
 // finding count for a given source.
+//
+// Validate is the coarse, count-only primitive. Fix surfaces should gate on
+// ValidateFix, which re-scans in memory and is rule- and location-aware.
 func Validate(p Patch, src string, before int, rescan func(patched string) int) bool {
 	patched, err := p.Apply(src)
 	if err != nil {
 		return false
 	}
 	return rescan(patched) < before
+}
+
+// Hit is one rule match from an in-memory rescan of a single file: the rule that
+// fired and the 1-based line it fired on.
+type Hit struct {
+	RuleID string
+	Line   int
+}
+
+// RescanFunc re-scans a single patched source in memory and returns the rule
+// hits it produces. Implementations must not write to disk and must be
+// deterministic, so the same patched source always yields the same hits.
+type RescanFunc func(patched string) []Hit
+
+// countRule counts the hits whose rule is id.
+func countRule(hits []Hit, id string) int {
+	n := 0
+	for _, h := range hits {
+		if h.RuleID == id {
+			n++
+		}
+	}
+	return n
+}
+
+// ValidateFix gates a suggested fix on an in-memory rescan of the patched file.
+// It is the strengthened validation the fix surfaces use so an unverified fix is
+// never surfaced: the SARIF prgate.AttachFixes path and the MCP suggest_fix path
+// both call it instead of trusting FixFor's patch.
+//
+// The fix is accepted only when ALL of the following hold, where the finding's
+// own rule is f.RuleID:
+//
+//   - the rule actually fires in the ORIGINAL source (so there is something to
+//     verify — a fix for a finding the single-file rescan cannot reproduce is
+//     conservatively withheld);
+//   - applying the patch strictly reduces how many times that rule fires in the
+//     file (it cleared at least the target and did not trade it for a new
+//     instance of the same rule); and
+//   - no hit of that rule remains on the finding's original line.
+//
+// Any other rule's findings are ignored: a fixer is only responsible for the
+// finding it targets. A patch that fails to apply is rejected.
+func ValidateFix(p Patch, f findings.Finding, src string, rescan RescanFunc) bool {
+	if rescan == nil {
+		return false
+	}
+	patched, err := p.Apply(src)
+	if err != nil {
+		return false
+	}
+	before := countRule(rescan(src), f.RuleID)
+	if before == 0 {
+		return false
+	}
+	afterHits := rescan(patched)
+	if countRule(afterHits, f.RuleID) >= before {
+		return false
+	}
+	if line := f.Location.StartLine; line > 0 {
+		for _, h := range afterHits {
+			if h.RuleID == f.RuleID && h.Line == line {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // Registered reports how many fixers are registered (diagnostics/tests).

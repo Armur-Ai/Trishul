@@ -122,3 +122,91 @@ func TestFixableRules_SortedAndComplete(t *testing.T) {
 		}
 	}
 }
+
+// fakeRescan builds a RescanFunc that reports a Hit for RuleID on every line
+// matching needle, so a test can model a rule that fires only while the
+// offending text is present.
+func fakeRescan(ruleID, needle string) RescanFunc {
+	return func(patched string) []Hit {
+		var hits []Hit
+		for i, line := range strings.Split(patched, "\n") {
+			if strings.Contains(line, needle) {
+				hits = append(hits, Hit{RuleID: ruleID, Line: i + 1})
+			}
+		}
+		return hits
+	}
+}
+
+func TestValidateFix_AcceptsGoodFix(t *testing.T) {
+	src := "DEBUG = True\n"
+	p := Patch{StartLine: 1, EndLine: 1, Replacement: "DEBUG = False"}
+	f := findings.Finding{RuleID: "R", Location: findings.Location{StartLine: 1}}
+	if !ValidateFix(p, f, src, fakeRescan("R", "True")) {
+		t.Error("a fix that clears the rule on the flagged line should be accepted")
+	}
+}
+
+func TestValidateFix_RejectsNoOpFix(t *testing.T) {
+	// A fixer whose output still leaves the rule firing on the same line.
+	src := "DEBUG = True\n"
+	p := Patch{StartLine: 1, EndLine: 1, Replacement: "DEBUG = True  # oops"}
+	f := findings.Finding{RuleID: "R", Location: findings.Location{StartLine: 1}}
+	if ValidateFix(p, f, src, fakeRescan("R", "True")) {
+		t.Error("a fix that does not clear the finding must be rejected")
+	}
+}
+
+func TestValidateFix_RejectsFixThatTradesForNewInstance(t *testing.T) {
+	// Clears line 1 but introduces the same rule on a new line: count unchanged.
+	src := "DEBUG = True\nok\n"
+	p := Patch{StartLine: 1, EndLine: 1, Replacement: "safe\nDEBUG = True"}
+	f := findings.Finding{RuleID: "R", Location: findings.Location{StartLine: 1}}
+	if ValidateFix(p, f, src, fakeRescan("R", "DEBUG = True")) {
+		t.Error("a fix that trades the finding for a new instance of the same rule must be rejected")
+	}
+}
+
+func TestValidateFix_RejectsWhenRuleNotReproducible(t *testing.T) {
+	// The single-file rescan never fires R, so there is nothing to verify.
+	src := "clean\n"
+	p := Patch{StartLine: 1, EndLine: 1, Replacement: "also clean"}
+	f := findings.Finding{RuleID: "R", Location: findings.Location{StartLine: 1}}
+	if ValidateFix(p, f, src, fakeRescan("R", "NEVER")) {
+		t.Error("a finding the rescan cannot reproduce must be withheld")
+	}
+}
+
+func TestValidateFix_IgnoresOtherRules(t *testing.T) {
+	// Another rule keeps firing, but the target rule is cleared: still accepted.
+	src := "DEBUG = True\nOTHER\n"
+	p := Patch{StartLine: 1, EndLine: 1, Replacement: "DEBUG = False"}
+	f := findings.Finding{RuleID: "R", Location: findings.Location{StartLine: 1}}
+	rescan := func(patched string) []Hit {
+		var hits []Hit
+		for i, line := range strings.Split(patched, "\n") {
+			if strings.Contains(line, "True") {
+				hits = append(hits, Hit{RuleID: "R", Line: i + 1})
+			}
+			if strings.Contains(line, "OTHER") {
+				hits = append(hits, Hit{RuleID: "OTHER-RULE", Line: i + 1})
+			}
+		}
+		return hits
+	}
+	if !ValidateFix(p, f, src, rescan) {
+		t.Error("an unrelated rule still firing must not block the fix for the target rule")
+	}
+}
+
+func TestValidateFix_RejectsOutOfRangePatchAndNilRescan(t *testing.T) {
+	f := findings.Finding{RuleID: "R", Location: findings.Location{StartLine: 1}}
+	bad := Patch{StartLine: 99, EndLine: 99, Replacement: "x"}
+	if ValidateFix(bad, f, "a\n", fakeRescan("R", "a")) {
+		t.Error("a patch that fails to apply must be rejected")
+	}
+	ok := Patch{StartLine: 1, EndLine: 1, Replacement: "safe"}
+	if ValidateFix(ok, f, "a\n", nil) {
+		t.Error("a nil rescan must be rejected")
+	}
+}
