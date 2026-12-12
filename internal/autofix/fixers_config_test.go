@@ -314,6 +314,36 @@ func TestFixRailsForceSSL_AlreadyTrueNotTouched(t *testing.T) {
 	}
 }
 
+func TestFixDjangoSSLRedirect(t *testing.T) {
+	src := "DEBUG = False\nSECURE_SSL_REDIRECT = False\n"
+	f := findings.Finding{
+		RuleID:   "EXPLOIT-DJANGO-INSECURE-TRANSPORT-001",
+		Location: findings.Location{Path: "settings/production.py", StartLine: 2},
+	}
+	p, ok := FixFor(f, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, _ := p.Apply(src)
+	if !strings.Contains(patched, "SECURE_SSL_REDIRECT = True") {
+		t.Errorf("not flipped to True:\n%s", patched)
+	}
+	if strings.Contains(patched, "SECURE_SSL_REDIRECT = False") {
+		t.Errorf("False still present:\n%s", patched)
+	}
+	if !strings.Contains(patched, "DEBUG = False") {
+		t.Errorf("unrelated line changed:\n%s", patched)
+	}
+}
+
+func TestFixDjangoSSLRedirect_HSTSNotTouched(t *testing.T) {
+	// The HSTS variant of the same rule needs a human-chosen max-age.
+	src := "SECURE_HSTS_SECONDS = 0\n"
+	if _, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-DJANGO-INSECURE-TRANSPORT-001", Location: findings.Location{StartLine: 1}}, src); ok {
+		t.Error("HSTS line should not be auto-fixed")
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)

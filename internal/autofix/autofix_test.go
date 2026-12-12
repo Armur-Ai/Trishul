@@ -94,15 +94,16 @@ func TestFixableRules_SortedAndComplete(t *testing.T) {
 	}
 	// the known fixers are present
 	want := map[string]bool{
-		"SUPABASE-RLS-001":                false,
-		"EXPLOIT-PY-JINJA-AUTOESCAPE-001": false,
-		"EXPLOIT-WORDPRESS-DEBUG-001":     false,
-		"EXPLOIT-LARAVEL-DEBUG-001":       false,
-		"EXPLOIT-DJANGO-DEBUG-001":        false,
-		"EXPLOIT-FLASK-DEBUG-001":         false,
-		"EXPLOIT-SPRING-H2-CONSOLE-001":   false,
-		"EXPLOIT-SPRING-STACKTRACE-001":   false,
-		"EXPLOIT-RAILS-FORCE-SSL-001":     false,
+		"SUPABASE-RLS-001":                      false,
+		"EXPLOIT-PY-JINJA-AUTOESCAPE-001":       false,
+		"EXPLOIT-WORDPRESS-DEBUG-001":           false,
+		"EXPLOIT-LARAVEL-DEBUG-001":             false,
+		"EXPLOIT-DJANGO-DEBUG-001":              false,
+		"EXPLOIT-FLASK-DEBUG-001":               false,
+		"EXPLOIT-SPRING-H2-CONSOLE-001":         false,
+		"EXPLOIT-SPRING-STACKTRACE-001":         false,
+		"EXPLOIT-RAILS-FORCE-SSL-001":           false,
+		"EXPLOIT-DJANGO-INSECURE-TRANSPORT-001": false,
 	}
 	for _, r := range rules {
 		if _, ok := want[r]; ok {

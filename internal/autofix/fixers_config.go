@@ -79,6 +79,12 @@ var springStacktraceFixRe = regexp.MustCompile(`(?i)(include-stacktrace\s*[=:]\s
 // true. Ruby booleans are lowercase; the prefix (and spacing) is preserved.
 var railsForceSSLFixRe = regexp.MustCompile(`(\bconfig\.force_ssl\s*=\s*)false\b`)
 
+// djangoSSLRedirectFixRe captures `SECURE_SSL_REDIRECT =` so the Python False
+// literal becomes True. Scoped to this one setting only: the same rule also
+// flags SECURE_HSTS_SECONDS = 0, but choosing an HSTS max-age is a policy
+// decision left to a human, so an HSTS line yields no fix.
+var djangoSSLRedirectFixRe = regexp.MustCompile(`(\bSECURE_SSL_REDIRECT\s*=\s*)False\b`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -111,4 +117,10 @@ func init() {
 	// EXPLOIT-RAILS-FORCE-SSL-001: re-enable forced HTTPS in a production env
 	// file by flipping config.force_ssl = false to true on the flagged line.
 	Register("EXPLOIT-RAILS-FORCE-SSL-001", lineReplaceFixer(railsForceSSLFixRe, "${1}true"))
+
+	// EXPLOIT-DJANGO-INSECURE-TRANSPORT-001: re-enable the HTTPS redirect by
+	// flipping SECURE_SSL_REDIRECT = False to True. The HSTS variant of this
+	// rule (SECURE_HSTS_SECONDS = 0) needs a human-chosen max-age, so only the
+	// SSL-redirect line is auto-fixed.
+	Register("EXPLOIT-DJANGO-INSECURE-TRANSPORT-001", lineReplaceFixer(djangoSSLRedirectFixRe, "${1}True"))
 }
