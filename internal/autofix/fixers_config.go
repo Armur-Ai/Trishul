@@ -85,6 +85,23 @@ var railsForceSSLFixRe = regexp.MustCompile(`(\bconfig\.force_ssl\s*=\s*)false\b
 // decision left to a human, so an HSTS line yields no fix.
 var djangoSSLRedirectFixRe = regexp.MustCompile(`(\bSECURE_SSL_REDIRECT\s*=\s*)False\b`)
 
+// ASP.NET web.config attribute flips. Each regex is anchored to its own XML
+// element so only that element's attribute on the flagged line is touched, and
+// the detector guarantees the element is present. Case-insensitive to match the
+// detector (attribute names and values in .NET config are case-insensitive).
+
+// aspnetDebugFixRe captures `<compilation ... debug="` so the true value turns
+// false — disables debug builds.
+var aspnetDebugFixRe = regexp.MustCompile(`(?i)(<compilation[^>]*\bdebug\s*=\s*")true(")`)
+
+// aspnetCustomErrorsFixRe captures `<customErrors ... mode="` so Off becomes
+// RemoteOnly — the canonical production value (details locally, not to clients).
+var aspnetCustomErrorsFixRe = regexp.MustCompile(`(?i)(<customErrors[^>]*\bmode\s*=\s*")Off(")`)
+
+// aspnetTraceFixRe captures `<trace ... enabled="` so the true value turns false
+// — disables trace.axd request/trace exposure.
+var aspnetTraceFixRe = regexp.MustCompile(`(?i)(<trace[^>]*\benabled\s*=\s*")true(")`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -123,4 +140,16 @@ func init() {
 	// rule (SECURE_HSTS_SECONDS = 0) needs a human-chosen max-age, so only the
 	// SSL-redirect line is auto-fixed.
 	Register("EXPLOIT-DJANGO-INSECURE-TRANSPORT-001", lineReplaceFixer(djangoSSLRedirectFixRe, "${1}True"))
+
+	// EXPLOIT-ASPNET-DEBUG-001: disable debug builds by flipping
+	// <compilation debug="true"> to "false".
+	Register("EXPLOIT-ASPNET-DEBUG-001", lineReplaceFixer(aspnetDebugFixRe, "${1}false${2}"))
+
+	// EXPLOIT-ASPNET-CUSTOMERRORS-OFF-001: stop returning full exception detail
+	// by flipping <customErrors mode="Off"> to "RemoteOnly".
+	Register("EXPLOIT-ASPNET-CUSTOMERRORS-OFF-001", lineReplaceFixer(aspnetCustomErrorsFixRe, "${1}RemoteOnly${2}"))
+
+	// EXPLOIT-ASPNET-TRACE-001: disable trace.axd by flipping
+	// <trace enabled="true"> to "false".
+	Register("EXPLOIT-ASPNET-TRACE-001", lineReplaceFixer(aspnetTraceFixRe, "${1}false${2}"))
 }

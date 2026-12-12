@@ -344,6 +344,67 @@ func TestFixDjangoSSLRedirect_HSTSNotTouched(t *testing.T) {
 	}
 }
 
+func TestFixASPNetDebug(t *testing.T) {
+	src := "<configuration>\n  <system.web>\n    <compilation debug=\"true\" targetFramework=\"4.8\" />\n  </system.web>\n</configuration>\n"
+	f := findings.Finding{RuleID: "EXPLOIT-ASPNET-DEBUG-001", Location: findings.Location{Path: "web.config", StartLine: 3}}
+	p, ok := FixFor(f, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, _ := p.Apply(src)
+	if !strings.Contains(patched, `debug="false"`) {
+		t.Errorf("debug not flipped to false:\n%s", patched)
+	}
+	if strings.Contains(patched, `debug="true"`) {
+		t.Errorf("true still present:\n%s", patched)
+	}
+	// unrelated attribute preserved
+	if !strings.Contains(patched, `targetFramework="4.8"`) {
+		t.Errorf("unrelated attribute changed:\n%s", patched)
+	}
+}
+
+func TestFixASPNetCustomErrors(t *testing.T) {
+	src := "<system.web>\n  <customErrors mode=\"Off\" />\n</system.web>\n"
+	f := findings.Finding{RuleID: "EXPLOIT-ASPNET-CUSTOMERRORS-OFF-001", Location: findings.Location{Path: "web.config", StartLine: 2}}
+	p, ok := FixFor(f, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, _ := p.Apply(src)
+	if !strings.Contains(patched, `mode="RemoteOnly"`) {
+		t.Errorf("mode not set to RemoteOnly:\n%s", patched)
+	}
+	if strings.Contains(patched, `mode="Off"`) {
+		t.Errorf("Off still present:\n%s", patched)
+	}
+}
+
+func TestFixASPNetTrace(t *testing.T) {
+	src := "<system.web>\n  <trace enabled=\"true\" requestLimit=\"40\" />\n</system.web>\n"
+	f := findings.Finding{RuleID: "EXPLOIT-ASPNET-TRACE-001", Location: findings.Location{Path: "web.config", StartLine: 2}}
+	p, ok := FixFor(f, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, _ := p.Apply(src)
+	if !strings.Contains(patched, `enabled="false"`) {
+		t.Errorf("trace not disabled:\n%s", patched)
+	}
+	if !strings.Contains(patched, `requestLimit="40"`) {
+		t.Errorf("unrelated attribute changed:\n%s", patched)
+	}
+}
+
+func TestFixASPNet_WrongElementNotTouched(t *testing.T) {
+	// debug="true" on a non-<compilation> element must not be flipped by the
+	// compilation-debug fixer.
+	src := "<trace enabled=\"true\" />\n"
+	if _, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-ASPNET-DEBUG-001", Location: findings.Location{StartLine: 1}}, src); ok {
+		t.Error("compilation-debug fixer should not touch a <trace> line")
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)

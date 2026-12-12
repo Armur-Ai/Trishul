@@ -104,6 +104,9 @@ func TestFixableRules_SortedAndComplete(t *testing.T) {
 		"EXPLOIT-SPRING-STACKTRACE-001":         false,
 		"EXPLOIT-RAILS-FORCE-SSL-001":           false,
 		"EXPLOIT-DJANGO-INSECURE-TRANSPORT-001": false,
+		"EXPLOIT-ASPNET-DEBUG-001":              false,
+		"EXPLOIT-ASPNET-CUSTOMERRORS-OFF-001":   false,
+		"EXPLOIT-ASPNET-TRACE-001":              false,
 	}
 	for _, r := range rules {
 		if _, ok := want[r]; ok {
