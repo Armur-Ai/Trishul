@@ -107,6 +107,8 @@ func TestFixableRules_SortedAndComplete(t *testing.T) {
 		"EXPLOIT-ASPNET-DEBUG-001":              false,
 		"EXPLOIT-ASPNET-CUSTOMERRORS-OFF-001":   false,
 		"EXPLOIT-ASPNET-TRACE-001":              false,
+		"EXPLOIT-COOKIE-SECURE-001":             false,
+		"EXPLOIT-COOKIE-HTTPONLY-001":           false,
 	}
 	for _, r := range rules {
 		if _, ok := want[r]; ok {

@@ -405,6 +405,89 @@ func TestFixASPNet_WrongElementNotTouched(t *testing.T) {
 	}
 }
 
+func TestMultiLineReplaceFixer_OutOfRangeAndFirstMatchWins(t *testing.T) {
+	fx := multiLineReplaceFixer(
+		replacePair{regexp.MustCompile(`foo`), "AAA"},
+		replacePair{regexp.MustCompile(`bar`), "BBB"},
+	)
+	// line 0 / past EOF -> no fix
+	if _, ok := fx(findings.Finding{Location: findings.Location{StartLine: 0}}, "foo\n"); ok {
+		t.Error("unknown line should yield no fix")
+	}
+	if _, ok := fx(findings.Finding{Location: findings.Location{StartLine: 9}}, "foo\n"); ok {
+		t.Error("out-of-range line should yield no fix")
+	}
+	// neither pattern present -> no fix
+	if _, ok := fx(findings.Finding{Location: findings.Location{StartLine: 1}}, "baz\n"); ok {
+		t.Error("absent patterns should yield no fix")
+	}
+	// first matching pair wins
+	p, ok := fx(findings.Finding{Location: findings.Location{StartLine: 1}}, "foo bar\n")
+	if !ok || p.Replacement != "AAA bar" {
+		t.Fatalf("first pair should win: %+v ok=%v", p, ok)
+	}
+}
+
+func TestFixCookieSecure(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+		want string
+	}{
+		{"django_session", "SESSION_COOKIE_SECURE = False", "SESSION_COOKIE_SECURE = True"},
+		{"django_csrf", "CSRF_COOKIE_SECURE=False", "CSRF_COOKIE_SECURE=True"},
+		{"js_option", "  secure: false,", "  secure: true,"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "x\n" + tc.line + "\n"
+			f := findings.Finding{RuleID: "EXPLOIT-COOKIE-SECURE-001", Location: findings.Location{Path: "f", StartLine: 2}}
+			p, ok := FixFor(f, src)
+			if !ok {
+				t.Fatal("expected a fix")
+			}
+			patched, _ := p.Apply(src)
+			if !strings.Contains(patched, tc.want) {
+				t.Errorf("want %q in:\n%s", tc.want, patched)
+			}
+		})
+	}
+}
+
+func TestFixCookieHTTPOnly(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+		want string
+	}{
+		{"django", "SESSION_COOKIE_HTTPONLY = False", "SESSION_COOKIE_HTTPONLY = True"},
+		{"js_option", "httpOnly: false", "httpOnly: true"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "x\n" + tc.line + "\n"
+			f := findings.Finding{RuleID: "EXPLOIT-COOKIE-HTTPONLY-001", Location: findings.Location{Path: "f", StartLine: 2}}
+			p, ok := FixFor(f, src)
+			if !ok {
+				t.Fatal("expected a fix")
+			}
+			patched, _ := p.Apply(src)
+			if !strings.Contains(patched, tc.want) {
+				t.Errorf("want %q in:\n%s", tc.want, patched)
+			}
+		})
+	}
+}
+
+func TestFixCookieSecure_InsecureSubstringNotTouched(t *testing.T) {
+	// `insecure: false` contains the substring "secure: false" but is not a
+	// cookie Secure flag; the word boundary must keep the fixer off it.
+	src := "insecure: false\n"
+	if _, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-COOKIE-SECURE-001", Location: findings.Location{StartLine: 1}}, src); ok {
+		t.Error("`insecure: false` should not be fixed as a cookie Secure flag")
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)

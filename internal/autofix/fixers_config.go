@@ -42,6 +42,40 @@ func lineReplaceFixer(re *regexp.Regexp, repl string) Fixer {
 	}
 }
 
+// replacePair is one (pattern, replacement) alternative for
+// multiLineReplaceFixer.
+type replacePair struct {
+	re   *regexp.Regexp
+	repl string
+}
+
+// multiLineReplaceFixer returns a Fixer that rewrites the finding's flagged line
+// using the first pair whose pattern is present on it (and whose replacement
+// actually changes the line). Pairs are tried in order, which lets one rule id
+// cover several equivalent forms — e.g. a Python `SETTING = False` and a JS
+// `secure: false` — each with the correct boolean literal. If no pair matches,
+// no fix is offered. Like lineReplaceFixer, it only ever rewrites the single
+// flagged line.
+func multiLineReplaceFixer(pairs ...replacePair) Fixer {
+	return func(f findings.Finding, src string) (Patch, bool) {
+		ln := f.Location.StartLine
+		if ln < 1 {
+			return Patch{}, false
+		}
+		lines := strings.Split(src, "\n")
+		if ln > len(lines) {
+			return Patch{}, false
+		}
+		orig := lines[ln-1]
+		for _, p := range pairs {
+			if fixed := p.re.ReplaceAllString(orig, p.repl); fixed != orig {
+				return Patch{Path: f.Location.Path, StartLine: ln, EndLine: ln, Replacement: fixed}, true
+			}
+		}
+		return Patch{}, false
+	}
+}
+
 // jinjaAutoescapeFixRe captures the `autoescape =` prefix so only the False
 // literal is rewritten to True, preserving the author's spacing.
 var jinjaAutoescapeFixRe = regexp.MustCompile(`(\bautoescape\s*=\s*)False\b`)
@@ -102,6 +136,21 @@ var aspnetCustomErrorsFixRe = regexp.MustCompile(`(?i)(<customErrors[^>]*\bmode\
 // — disables trace.axd request/trace exposure.
 var aspnetTraceFixRe = regexp.MustCompile(`(?i)(<trace[^>]*\benabled\s*=\s*")true(")`)
 
+// Insecure-cookie flag fixers flip an explicitly-disabled security flag back on.
+// The detector flags only explicit disabling (= False / : false), so the fix is
+// a boolean flip, never adding a missing attribute. Two forms per flag: a Django
+// SETTING = False (Python True) and a JS cookie option : false (lowercase true).
+
+// cookieSecurePyFixRe captures the Django SESSION_COOKIE_SECURE /
+// CSRF_COOKIE_SECURE prefix; cookieSecureJSFixRe the `secure: false` option.
+var cookieSecurePyFixRe = regexp.MustCompile(`((?:SESSION_COOKIE_SECURE|CSRF_COOKIE_SECURE)\s*=\s*)False\b`)
+var cookieSecureJSFixRe = regexp.MustCompile(`(\bsecure\s*:\s*)false\b`)
+
+// cookieHTTPOnlyPyFixRe captures the Django SESSION_COOKIE_HTTPONLY prefix;
+// cookieHTTPOnlyJSFixRe the `httpOnly: false` option.
+var cookieHTTPOnlyPyFixRe = regexp.MustCompile(`(\bSESSION_COOKIE_HTTPONLY\s*=\s*)False\b`)
+var cookieHTTPOnlyJSFixRe = regexp.MustCompile(`(\bhttpOnly\s*:\s*)false\b`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -152,4 +201,20 @@ func init() {
 	// EXPLOIT-ASPNET-TRACE-001: disable trace.axd by flipping
 	// <trace enabled="true"> to "false".
 	Register("EXPLOIT-ASPNET-TRACE-001", lineReplaceFixer(aspnetTraceFixRe, "${1}false${2}"))
+
+	// EXPLOIT-COOKIE-SECURE-001: re-enable the cookie Secure flag by flipping an
+	// explicit Django SESSION_COOKIE_SECURE/CSRF_COOKIE_SECURE = False, or a JS
+	// `secure: false` cookie option, back on.
+	Register("EXPLOIT-COOKIE-SECURE-001", multiLineReplaceFixer(
+		replacePair{cookieSecurePyFixRe, "${1}True"},
+		replacePair{cookieSecureJSFixRe, "${1}true"},
+	))
+
+	// EXPLOIT-COOKIE-HTTPONLY-001: re-enable the cookie HttpOnly flag by flipping
+	// an explicit Django SESSION_COOKIE_HTTPONLY = False, or a JS
+	// `httpOnly: false` cookie option, back on.
+	Register("EXPLOIT-COOKIE-HTTPONLY-001", multiLineReplaceFixer(
+		replacePair{cookieHTTPOnlyPyFixRe, "${1}True"},
+		replacePair{cookieHTTPOnlyJSFixRe, "${1}true"},
+	))
 }
