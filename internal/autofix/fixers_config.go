@@ -70,6 +70,11 @@ var flaskDebugFixRe = regexp.MustCompile(`((?:\bdebug\s*=\s*|\[\s*['"]DEBUG['"]\
 // false, in both properties (=) and YAML (:) forms.
 var springH2FixRe = regexp.MustCompile(`(?i)(h2\.console\.enabled\s*[=:]\s*)true`)
 
+// springStacktraceFixRe captures `include-stacktrace =`/`:` so the `always`
+// value (the only value the detector flags) becomes `never`, in both properties
+// (=) and YAML (:) forms. The prefix is preserved verbatim.
+var springStacktraceFixRe = regexp.MustCompile(`(?i)(include-stacktrace\s*[=:]\s*)always`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -94,4 +99,8 @@ func init() {
 	// EXPLOIT-SPRING-H2-CONSOLE-001: disable the H2 web console by flipping
 	// h2.console.enabled=true to false (properties or YAML).
 	Register("EXPLOIT-SPRING-H2-CONSOLE-001", lineReplaceFixer(springH2FixRe, "${1}false"))
+
+	// EXPLOIT-SPRING-STACKTRACE-001: stop leaking stack traces by flipping
+	// server.error.include-stacktrace=always to never on the flagged line.
+	Register("EXPLOIT-SPRING-STACKTRACE-001", lineReplaceFixer(springStacktraceFixRe, "${1}never"))
 }

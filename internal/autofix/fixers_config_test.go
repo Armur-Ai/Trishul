@@ -242,6 +242,49 @@ func TestFixSpringH2Console(t *testing.T) {
 	}
 }
 
+func TestFixSpringStacktrace(t *testing.T) {
+	cases := []struct {
+		name string
+		line string
+	}{
+		{"properties", "server.error.include-stacktrace=always"},
+		{"properties_spaces", "server.error.include-stacktrace = always"},
+		{"yaml_inline", "include-stacktrace: always"},
+		{"uppercase", "server.error.include-stacktrace=ALWAYS"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "server.port=8080\n" + tc.line + "\n"
+			f := findings.Finding{
+				RuleID:   "EXPLOIT-SPRING-STACKTRACE-001",
+				Location: findings.Location{Path: "application.properties", StartLine: 2},
+			}
+			p, ok := FixFor(f, src)
+			if !ok {
+				t.Fatal("expected a fix")
+			}
+			patched, _ := p.Apply(src)
+			if strings.Contains(strings.ToLower(patched), "always") {
+				t.Errorf("always still present:\n%s", patched)
+			}
+			if !strings.Contains(patched, "never") {
+				t.Errorf("never not written:\n%s", patched)
+			}
+			if !strings.Contains(patched, "server.port=8080") {
+				t.Errorf("unrelated line changed:\n%s", patched)
+			}
+		})
+	}
+}
+
+func TestFixSpringStacktrace_OtherValueNotTouched(t *testing.T) {
+	// on-param / never are already safe — nothing to fix.
+	src := "server.error.include-stacktrace=on-param\n"
+	if _, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-SPRING-STACKTRACE-001", Location: findings.Location{StartLine: 1}}, src); ok {
+		t.Error("non-always value should not be auto-fixed")
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)
