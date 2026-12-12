@@ -247,6 +247,33 @@ func TestHandleSuggestFix(t *testing.T) {
 		}
 	})
 
+	t.Run("withholds unverified fix", func(t *testing.T) {
+		dir := t.TempDir()
+		t.Chdir(dir)
+		if err := os.WriteFile(filepath.Join(dir, "schema.sql"),
+			[]byte("CREATE TABLE profiles (id int);\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		// The message names the wrong table, so the appended ENABLE does not
+		// cover "profiles": the in-memory rescan still flags it and the fix is
+		// withheld rather than returned.
+		res, err := handleSuggestFix(ctx, req(map[string]any{
+			"rule_id": "SUPABASE-RLS-001",
+			"path":    "schema.sql",
+			"line":    1,
+			"message": `Table "ghost" is created without RLS`,
+		}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.IsError {
+			t.Fatalf("unexpected error: %s", resultText(t, res))
+		}
+		if got := resultText(t, res); got != "no verified fix available" {
+			t.Fatalf("expected the unverified fix to be withheld, got %q", got)
+		}
+	})
+
 	t.Run("no fixer available", func(t *testing.T) {
 		dir := t.TempDir()
 		t.Chdir(dir)

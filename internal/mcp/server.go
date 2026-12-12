@@ -19,6 +19,7 @@ import (
 	"github.com/Armur-Ai/Trishul/internal/autofix"
 	"github.com/Armur-Ai/Trishul/internal/findings"
 	"github.com/Armur-Ai/Trishul/internal/mcpaudit"
+	"github.com/Armur-Ai/Trishul/internal/memscan"
 	"github.com/Armur-Ai/Trishul/internal/models"
 	"github.com/Armur-Ai/Trishul/internal/prgate"
 	"github.com/Armur-Ai/Trishul/internal/redact"
@@ -691,7 +692,7 @@ func handleAuditMCPConfig(ctx context.Context, request mcp.CallToolRequest) (*mc
 
 func registerSuggestFixTool(s *server.MCPServer) {
 	tool := mcp.NewTool("trishul_suggest_fix",
-		mcp.WithDescription("Suggest a deterministic, local fix for a finding, when one is available. Read-only (returns a patch; does not write files)."),
+		mcp.WithDescription("Suggest a deterministic, local fix for a finding, when one is available and verified. The patch is re-scanned in memory and only returned when it actually clears the finding. Read-only (returns a patch; does not write files)."),
 		mcp.WithString("rule_id", mcp.Required(), mcp.Description("Rule ID of the finding (e.g., SUPABASE-RLS-001)")),
 		mcp.WithString("path", mcp.Required(), mcp.Description("File path (within the workspace) the finding is in")),
 		mcp.WithNumber("line", mcp.Description("1-based line of the finding")),
@@ -738,6 +739,14 @@ func handleSuggestFix(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 	patch, ok := autofix.FixFor(f, src)
 	if !ok {
 		return mcp.NewToolResultText("no deterministic fix available"), nil
+	}
+
+	// Verify the fix by re-scanning the patched source in memory: only surface a
+	// patch that genuinely clears the finding (and adds no new instance of its
+	// rule). An unverified fix is withheld. The rescan reads nothing from disk.
+	rescan := func(patched string) []autofix.Hit { return memscan.RuleHits(path, []byte(patched)) }
+	if !autofix.ValidateFix(patch, f, src, rescan) {
+		return mcp.NewToolResultText("no verified fix available"), nil
 	}
 
 	output := struct {
