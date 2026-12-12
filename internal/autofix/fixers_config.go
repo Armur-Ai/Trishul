@@ -75,6 +75,10 @@ var springH2FixRe = regexp.MustCompile(`(?i)(h2\.console\.enabled\s*[=:]\s*)true
 // (=) and YAML (:) forms. The prefix is preserved verbatim.
 var springStacktraceFixRe = regexp.MustCompile(`(?i)(include-stacktrace\s*[=:]\s*)always`)
 
+// railsForceSSLFixRe captures `config.force_ssl =` so the false literal becomes
+// true. Ruby booleans are lowercase; the prefix (and spacing) is preserved.
+var railsForceSSLFixRe = regexp.MustCompile(`(\bconfig\.force_ssl\s*=\s*)false\b`)
+
 func init() {
 	// EXPLOIT-PY-JINJA-AUTOESCAPE-001: turn auto-escaping back on by flipping the
 	// explicit autoescape=False to autoescape=True on the flagged line.
@@ -103,4 +107,8 @@ func init() {
 	// EXPLOIT-SPRING-STACKTRACE-001: stop leaking stack traces by flipping
 	// server.error.include-stacktrace=always to never on the flagged line.
 	Register("EXPLOIT-SPRING-STACKTRACE-001", lineReplaceFixer(springStacktraceFixRe, "${1}never"))
+
+	// EXPLOIT-RAILS-FORCE-SSL-001: re-enable forced HTTPS in a production env
+	// file by flipping config.force_ssl = false to true on the flagged line.
+	Register("EXPLOIT-RAILS-FORCE-SSL-001", lineReplaceFixer(railsForceSSLFixRe, "${1}true"))
 }

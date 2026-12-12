@@ -285,6 +285,35 @@ func TestFixSpringStacktrace_OtherValueNotTouched(t *testing.T) {
 	}
 }
 
+func TestFixRailsForceSSL(t *testing.T) {
+	src := "Rails.application.configure do\n  config.force_ssl = false\nend\n"
+	f := findings.Finding{
+		RuleID:   "EXPLOIT-RAILS-FORCE-SSL-001",
+		Location: findings.Location{Path: "config/environments/production.rb", StartLine: 2},
+	}
+	p, ok := FixFor(f, src)
+	if !ok {
+		t.Fatal("expected a fix")
+	}
+	patched, _ := p.Apply(src)
+	if !strings.Contains(patched, "config.force_ssl = true") {
+		t.Errorf("not flipped to true:\n%s", patched)
+	}
+	if strings.Contains(patched, "config.force_ssl = false") {
+		t.Errorf("false still present:\n%s", patched)
+	}
+	if !strings.Contains(patched, "Rails.application.configure do") {
+		t.Errorf("unrelated line changed:\n%s", patched)
+	}
+}
+
+func TestFixRailsForceSSL_AlreadyTrueNotTouched(t *testing.T) {
+	src := "config.force_ssl = true\n"
+	if _, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-RAILS-FORCE-SSL-001", Location: findings.Location{StartLine: 1}}, src); ok {
+		t.Error("already-true should not be fixed")
+	}
+}
+
 func TestFixJinjaAutoescape_PreservesSpacing(t *testing.T) {
 	src := "Environment( autoescape = False )\n"
 	p, ok := FixFor(findings.Finding{RuleID: "EXPLOIT-PY-JINJA-AUTOESCAPE-001", Location: findings.Location{StartLine: 1}}, src)
