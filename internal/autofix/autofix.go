@@ -1,8 +1,15 @@
-// Package autofix provides deterministic, local fixes for findings (plan P4.2),
-// rendered as GitHub suggestion blocks and SARIF fixes[]. A fix is offered only
-// when it is deterministic and local, and it is validated by re-scanning the
-// patched file in memory — a fix that doesn't actually clear the finding (or
-// that introduces a new one) is discarded.
+// Package autofix provides deterministic, local fixes for findings (plan P4.2).
+// A fix is offered only when it is deterministic and strictly local to the
+// flagged line (or an append). Each Patch can be validated by re-scanning the
+// patched file in memory (see Validate) — a fix that doesn't clear the finding,
+// or introduces a new one, is discarded.
+//
+// Fixes are surfaced two ways: as a SARIF fixes[] entry (ToSARIFFix), which the
+// PR gate attaches to fixable results so GitHub code scanning can offer to apply
+// them (see internal/prgate.AttachFixes); and as a raw patch returned by the MCP
+// trishul_suggest_fix tool. There is no GitHub ```suggestion-block renderer: the
+// PR surfaces (check-run annotations and the summary comment) are not line-level
+// review comments, so a suggestion block has nowhere to render.
 package autofix
 
 import (
