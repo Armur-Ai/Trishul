@@ -7,13 +7,16 @@ import (
 
 	"github.com/Armur-Ai/Trishul/internal/autofix"
 	"github.com/Armur-Ai/Trishul/internal/findings"
+	"github.com/Armur-Ai/Trishul/internal/memscan"
 	"github.com/Armur-Ai/Trishul/pkg/sarif"
 )
 
 // AttachFixes adds a SARIF fixes[] entry to every result whose rule has a
 // registered autofix fixer and for which a deterministic, in-range patch can be
-// built from the result's on-disk source. GitHub code scanning renders these as
-// an applyable "suggested fix" on the finding.
+// built from the result's on-disk source AND verified by an in-memory rescan of
+// the patched file (autofix.ValidateFix): a patch that does not actually clear
+// the finding is withheld rather than offered. GitHub code scanning renders a
+// surviving entry as an applyable "suggested fix" on the finding.
 //
 // root is the scanned checkout. Result URIs are repo-relative (normalizeSARIF
 // runs first), so source is read from root/<uri>. The step is additive and
@@ -74,6 +77,14 @@ func AttachFixes(log *sarif.Log, root string) {
 			}
 			patch, ok := autofix.FixFor(f, src)
 			if !ok {
+				continue
+			}
+			// Gate on an in-memory rescan of the patched file: only attach a fix
+			// that genuinely clears the finding (and introduces no new instance of
+			// its rule). An unverified fix is withheld rather than offered to
+			// GitHub code scanning. The rescan reads nothing from disk.
+			rescan := func(patched string) []autofix.Hit { return memscan.RuleHits(uri, []byte(patched)) }
+			if !autofix.ValidateFix(patch, f, src, rescan) {
 				continue
 			}
 			r.Fixes = []sarif.Fix{autofix.ToSARIFFix(patch, "Trishul: deterministic fix for "+r.RuleID)}

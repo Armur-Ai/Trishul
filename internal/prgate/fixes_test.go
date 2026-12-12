@@ -119,3 +119,34 @@ func TestAttachFixes_Deterministic(t *testing.T) {
 func TestAttachFixes_NilLogSafe(t *testing.T) {
 	AttachFixes(nil, t.TempDir()) // must not panic
 }
+
+func TestAttachFixes_EmitsVerifiedSupabaseFix(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "0001.sql"), []byte("CREATE TABLE profiles (id int);\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A correct message names the actual open table, so the appended ENABLE
+	// clears the finding and the in-memory rescan verifies it.
+	msg := "Table \"profiles\" is created without `ENABLE ROW LEVEL SECURITY`; the data layer is open."
+	log := logWith(result("SUPABASE-RLS-001", "0001.sql", 1, msg))
+	AttachFixes(log, dir)
+	if len(log.Runs[0].Results[0].Fixes) != 1 {
+		t.Fatalf("a verified fix should be attached; got %d", len(log.Runs[0].Results[0].Fixes))
+	}
+}
+
+func TestAttachFixes_WithholdsUnverifiedSupabaseFix(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "0001.sql"), []byte("CREATE TABLE profiles (id int);\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// The message names the WRONG table, so the fixer appends an ENABLE for a
+	// table that isn't the open one: "profiles" stays open, the rescan still
+	// flags RLS-001, and the unverified fix must be withheld.
+	msg := "Table \"ghost\" is created without `ENABLE ROW LEVEL SECURITY`; the data layer is open."
+	log := logWith(result("SUPABASE-RLS-001", "0001.sql", 1, msg))
+	AttachFixes(log, dir)
+	if len(log.Runs[0].Results[0].Fixes) != 0 {
+		t.Fatalf("an unverified fix must be withheld; got %d fixes", len(log.Runs[0].Results[0].Fixes))
+	}
+}
