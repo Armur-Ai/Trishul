@@ -16,6 +16,78 @@
 
 </div>
 
+## Quick start
+
+**1. Install** (macOS / Linux, no sudo, no Homebrew needed):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$HOME/.local/bin" sh
+```
+
+**2. Connect your coding agent** (click yours). From then on, every file the agent edits is scanned, and any new security issue goes straight back to the agent so it fixes it in the same turn.
+
+<details open>
+<summary><b>Claude Code</b></summary>
+
+```bash
+trishul init claude && trishul mcp setup claude
+```
+
+Restart Claude Code. Or install the plugin from inside Claude Code (hooks, MCP and `/trishul:scan`, `/trishul:fix`):
+
+```
+/plugin marketplace add Armur-Ai/Trishul
+/plugin install trishul@armur-claude-plugins
+```
+
+</details>
+
+<details>
+<summary><b>Codex</b></summary>
+
+```bash
+trishul init codex
+```
+
+Then open Codex, run **`/hooks`**, and trust the three Trishul hooks (Codex skips new hooks until you do).
+
+</details>
+
+<details>
+<summary><b>OpenCode</b></summary>
+
+```bash
+trishul init opencode
+```
+
+Restart OpenCode.
+
+</details>
+
+<details>
+<summary><b>GitHub pull requests</b> (scan every PR, including PRs from forks)</summary>
+
+In your repo:
+
+```bash
+trishul init github --pr
+```
+
+This opens a PR adding the Trishul Action. Each PR then gets one comment listing only the issues *it* introduces. Details: [docs/ci/github-actions.md](docs/ci/github-actions.md).
+
+</details>
+
+<details>
+<summary><b>Just scan a repo</b></summary>
+
+```bash
+trishul-ci .
+```
+
+</details>
+
+Windows: download the `.zip` from [Releases](https://github.com/Armur-Ai/Trishul/releases). Everything runs locally; your code never leaves your machine. Full agent guide: [docs/agents.md](docs/agents.md).
+
 ---
 
 <div align="center">
@@ -289,31 +361,13 @@ Already have findings you accept? Run `trishul-ci --write-baseline` and commit `
 
 **Badge:** the Action writes a shields.io endpoint JSON into your repo (no Trishul servers involved) — `[![Trishul](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/main/.trishul/badge.json)](https://github.com/OWNER/REPO/security/code-scanning)`. See [docs/ci/github-actions.md](docs/ci/github-actions.md).
 
-## Quick start
+## More install options
 
-### Install
+- **Release archives** for macOS, Linux and Windows: [Releases](https://github.com/Armur-Ai/Trishul/releases) (`trishul` and `trishul-ci`, with `checksums.txt`).
+- **Docker** (multi-arch): `docker run --rm -v "$PWD:/src" ghcr.io/armur-ai/trishul ...`
+- `go install github.com/Armur-Ai/Trishul/cli@latest` does **not** work (the CLI module uses a local `replace`). Use the installer or build from source.
 
-> One static binary, no Redis, no Docker required.
-
-```bash
-# install script: trishul + trishul-ci, sha256-verified, into ~/.local/bin (no sudo)
-curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$HOME/.local/bin" sh
-
-# or download an archive from https://github.com/Armur-Ai/Trishul/releases
-# Docker (multi-arch): docker run --rm -v "$PWD:/src" ghcr.io/armur-ai/trishul ...
-```
-
-Then:
-
-```bash
-trishul init claude      # or: trishul init codex / trishul init opencode  (see docs/agents.md)
-trishul-ci .             # scan the current repo, no server needed
-trishul init github --pr # add the PR gate to this repo
-```
-
-> `go install github.com/Armur-Ai/Trishul/cli@latest` does not work (the CLI module uses a local `replace`); use the installer or build from source.
-
-#### From source (works today)
+#### From source
 
 You need Go 1.25 or newer (and Docker only for the optional full scan engine).
 
