@@ -28,6 +28,8 @@ macOS or Linux. No sudo, Homebrew, Go or Docker needed:
 curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$HOME/.local/bin" sh
 ```
 
+Or with npm (any OS with Node 16+): `npm install -g @armurai/trishul`
+
 If `trishul` isn't found afterwards, add the folder to your PATH and open a new terminal:
 
 ```bash

@@ -9,6 +9,7 @@ permissions:
   contents: write   # create the GitHub release
   packages: write   # push ghcr.io/armur-ai/trishul
   id-token: write   # keyless cosign signing of checksums.txt
+  actions: write    # start the npm publish workflow
 
 jobs:
   release:
@@ -51,3 +52,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+      # A release created with GITHUB_TOKEN does not fire other workflows'
+      # `release` triggers, so start the npm publish explicitly. It runs as
+      # npm-publish.yml, the workflow npm's trusted publisher is bound to.
+      - name: Publish to npm
+        if: vars.NPM_PUBLISH == 'true'
+        run: gh workflow run npm-publish.yml --ref main -f tag="$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
