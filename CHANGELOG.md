@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
+### Fixed
+- `trishul version` printed `armur dev (commit unknown, built unknown)` in release builds: the release ldflags targeted `main.version`, but the variables live in `cli/cmd`. It now prints e.g. `trishul 0.2.1 (commit abc1234, built …)`.
+
+### Changed
+- npm publishing uses **trusted publishing (OIDC)** instead of an `NPM_TOKEN` secret (npm no longer accepts bypass-2FA tokens for direct publishing). Provenance is attached automatically. Gated on the `NPM_PUBLISH` repository variable.
+
 ## [0.2.0] - 2026-12-22
 
 First tagged release of the 0.2.0 line (the section below dated 2026-11-23 was never tagged; it ships here).

@@ -36,7 +36,7 @@ func runVersion(w io.Writer, jsonOut bool) error {
 		return err
 	}
 	_, err := fmt.Fprintf(w, "%s %s (commit %s, built %s)\n",
-		color.CyanString("armur"),
+		color.CyanString("trishul"),
 		color.GreenString(Version),
 		Commit,
 		Date,
@@ -46,7 +46,7 @@ func runVersion(w io.Writer, jsonOut bool) error {
 
 var versionCmd = &cobra.Command{
 	Use:   "version",
-	Short: "Print Armur version information",
+	Short: "Print Trishul version information",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runVersion(cmd.OutOrStdout(), versionJSON)
 	},
