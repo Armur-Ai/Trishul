@@ -17,6 +17,37 @@ const actionVersion = "v0.2.0"
 
 const workflowPath = ".github/workflows/trishul.yml"
 
+// commentWorkflowPath posts the PR comment for pull requests from forks, whose
+// own run only gets a read-only token. It never checks out PR code.
+const commentWorkflowPath = ".github/workflows/trishul-comment.yml"
+
+func trishulCommentWorkflow() string {
+	return `# Posts Trishul's PR comment on pull requests from forks. Fork PR runs get a
+# read-only token, so the scan saves its comment as an artifact and this
+# workflow (running in the base repo's context) posts it. It never checks out
+# or runs code from the PR; the artifact is treated as untrusted text.
+name: Trishul comment
+
+on:
+  workflow_run:
+    workflows: [Trishul]
+    types: [completed]
+
+permissions:
+  actions: read          # download the comment artifact
+  pull-requests: write   # post / update the one Trishul comment
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Armur-Ai/Trishul/comment@` + actionVersion + `
+`
+}
+
 func trishulWorkflow(failOn string) string {
 	failLine := "          # fail-on: high        # uncomment to block merges on new high/critical issues\n"
 	if failOn != "" {
@@ -69,8 +100,8 @@ jobs:
 var initGitHubCmd = &cobra.Command{
 	Use:   "github",
 	Short: "Add the Trishul PR security gate to this repo's GitHub Actions",
-	Long: `Writes ` + workflowPath + ` so every pull request is checked for new
-security issues. With --pr, commits it on a new branch, pushes, and opens a
+	Long: `Writes ` + workflowPath + ` (and ` + commentWorkflowPath + `, which comments on
+PRs from forks) so every pull request is checked for new security issues. With --pr, commits it on a new branch, pushes, and opens a
 pull request using the GitHub CLI (gh).
 
 Trishul is local-first: the scan runs in YOUR CI with YOUR token, results land in
@@ -99,6 +130,11 @@ your GitHub Security tab, and your code never leaves your environment.`,
 			os.Exit(1)
 		}
 		color.Green("Wrote %s", workflowPath)
+		if err := os.WriteFile(filepath.Join(root, commentWorkflowPath), []byte(trishulCommentWorkflow()), 0o644); err != nil {
+			color.Red("%v", err)
+			os.Exit(1)
+		}
+		color.Green("Wrote %s (comments on PRs from forks)", commentWorkflowPath)
 
 		if !openPR {
 			fmt.Println("Commit it and open a PR. Trishul will comment only if a PR introduces an issue.")
@@ -112,14 +148,15 @@ your GitHub Security tab, and your code never leaves your environment.`,
 		branch := "trishul/setup"
 		steps := [][]string{
 			{"git", "-C", root, "checkout", "-b", branch},
-			{"git", "-C", root, "add", workflowPath},
+			{"git", "-C", root, "add", workflowPath, commentWorkflowPath},
 			{"git", "-C", root, "commit", "-m", "ci: add Trishul PR security gate"},
 			{"git", "-C", root, "push", "-u", "origin", branch},
 			{"gh", "pr", "create", "--head", branch, "--title", "ci: add Trishul PR security gate", "--body",
 				"Adds the [Trishul](https://github.com/Armur-Ai/Trishul) PR security gate.\n\n" +
 					"- Reports only issues a PR **introduces** (diffed against the merge base), so existing debt is not noise.\n" +
 					"- Checks AI agent supply-chain risks (CLAUDE.md / .cursorrules / MCP configs), the Vibe Top 10, and leaked secrets.\n" +
-					"- Non-blocking unless `fail-on` is set. One PR comment, edited in place, and only when there is something to say."},
+					"- Non-blocking unless `fail-on` is set. One PR comment, edited in place, and only when there is something to say.\n" +
+					"- PRs from forks are covered too: `trishul-comment.yml` posts their comment from a `workflow_run` job that never checks out PR code."},
 		}
 		for _, s := range steps {
 			c := exec.Command(s[0], s[1:]...)

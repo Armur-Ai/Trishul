@@ -113,8 +113,49 @@ runs:
         sarif_file: ${{ runner.temp }}/trishul.sarif
         category: trishul
 
+    - name: Job summary
+      if: always() && steps.scan.outputs.exit-code != ''
+      shell: bash
+      env:
+        BODY_FILE: ${{ runner.temp }}/trishul-comment.md
+      run: |
+        if [[ -s "$BODY_FILE" ]]; then cat "$BODY_FILE" >> "$GITHUB_STEP_SUMMARY"
+        else echo "### Trishul: no new security issues" >> "$GITHUB_STEP_SUMMARY"; fi
+
+    # Fork PRs get a read-only token, so the comment can't be posted from here.
+    # Save it as an artifact; the companion workflow (Armur-Ai/Trishul/comment,
+    # on workflow_run) posts it with a write token without touching PR code.
+    - name: Save comment for fork PR
+      id: fork
+      if: >-
+        always() && steps.scan.outputs.exit-code != '' && inputs.comment != 'never' &&
+        github.event.pull_request.head.repo.full_name != '' &&
+        github.event.pull_request.head.repo.full_name != github.repository
+      shell: bash
+      env:
+        BODY_FILE: ${{ runner.temp }}/trishul-comment.md
+        NEW_COUNT: ${{ steps.scan.outputs.new-count }}
+        MODE: ${{ inputs.comment }}
+      run: |
+        d="$RUNNER_TEMP/trishul-pr-comment"; mkdir -p "$d"
+        [[ -s "$BODY_FILE" ]] && cp "$BODY_FILE" "$d/comment.md"
+        echo "${NEW_COUNT:-0}" > "$d/new-count"
+        echo "$MODE" > "$d/mode"
+        echo "dir=$d" >> "$GITHUB_OUTPUT"
+
+    - name: Upload comment artifact
+      if: always() && steps.fork.outputs.dir != ''
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: trishul-pr-comment
+        path: ${{ steps.fork.outputs.dir }}
+        retention-days: 3
+
     - name: Comment on PR
-      if: github.event.pull_request.number != '' && inputs.comment != 'never' && always() && steps.scan.outputs.exit-code != ''
+      if: >-
+        github.event.pull_request.number != '' && inputs.comment != 'never' && always() &&
+        steps.scan.outputs.exit-code != '' && steps.fork.outputs.dir == ''
       continue-on-error: true
       shell: bash
       env:

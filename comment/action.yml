@@ -1,0 +1,29 @@
+name: 'Trishul PR comment (fork PRs)'
+description: 'Posts the Trishul PR-gate comment for pull requests from forks. Run it from a workflow_run workflow; it never checks out or runs PR code.'
+author: 'Armur AI'
+
+branding:
+  icon: 'message-square'
+  color: 'purple'
+
+inputs:
+  github-token:
+    description: 'Token with pull-requests: write and actions: read'
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Post Trishul comment
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.event.workflow_run.id }}
+        HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+        EVENT: ${{ github.event.workflow_run.event }}
+        COMMENT_SH: ${{ github.action_path }}/../scripts/action/comment.sh
+      run: bash "$GITHUB_ACTION_PATH/../scripts/action/fork-comment.sh"
