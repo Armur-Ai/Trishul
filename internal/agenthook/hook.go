@@ -267,11 +267,11 @@ func report(sess *session, cfg Config, blockable, warnings []Finding, stderr io.
 	sortFindings(warnings)
 	if len(blockable) > 0 {
 		sess.Blocked += len(blockable)
-		io.WriteString(stderr, blockMessage(blockable, cfg.BlockOn))
+		_, _ = io.WriteString(stderr, blockMessage(blockable, cfg.BlockOn))
 		return exitBlock
 	}
 	if len(warnings) > 0 {
-		io.WriteString(stderr, warnMessage(warnings))
+		_, _ = io.WriteString(stderr, warnMessage(warnings))
 	}
 	return exitOK
 }
@@ -314,10 +314,10 @@ func handleBash(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 		return exitOK
 	}
 	if cfg.BashGuard == "block" {
-		io.WriteString(stderr, bashBlockMessage(findings))
+		_, _ = io.WriteString(stderr, bashBlockMessage(findings))
 		return exitBlock
 	}
-	io.WriteString(stderr, bashWarnMessage(findings))
+	_, _ = io.WriteString(stderr, bashWarnMessage(findings))
 	return exitOK
 }
 
@@ -331,10 +331,10 @@ func handleSummary(in hookInput, opts Options, stdout io.Writer) int {
 		// output, so the tally goes out as a JSON systemMessage on Stop only.
 		if in.HookEventName == "Stop" && sess.Edits > 0 {
 			out, _ := json.Marshal(map[string]string{"systemMessage": strings.TrimSpace(msg)})
-			stdout.Write(append(out, '\n'))
+			_, _ = stdout.Write(append(out, '\n'))
 		}
 	} else {
-		io.WriteString(stdout, msg)
+		_, _ = io.WriteString(stdout, msg)
 	}
 	if in.HookEventName == "SessionEnd" {
 		_ = os.Remove(sessPath) // tidy up at end of session
