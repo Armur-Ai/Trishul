@@ -32,25 +32,26 @@ func isServerRunning(addr string) bool {
 	return true
 }
 
-// findServerBinary locates the armur-server binary.
-// It checks: 1) next to the CLI binary, 2) in PATH, 3) via `go run` fallback path.
+// serverBinaryNames are the server binary names to look for: the released
+// name first, then the pre-rename name for older installs.
+var serverBinaryNames = []string{"trishul-server", "armur-server"}
+
+// findServerBinary locates the trishul-server binary, checking next to the CLI
+// binary first and then PATH.
 func findServerBinary() (string, error) {
-	// Check next to the current binary
 	exe, err := os.Executable()
-	if err == nil {
-		dir := filepath.Dir(exe)
-		candidate := filepath.Join(dir, "armur-server")
-		if _, err := os.Stat(candidate); err == nil {
-			return candidate, nil
+	for _, name := range serverBinaryNames {
+		if err == nil {
+			candidate := filepath.Join(filepath.Dir(exe), name)
+			if _, statErr := os.Stat(candidate); statErr == nil {
+				return candidate, nil
+			}
+		}
+		if path, lookErr := exec.LookPath(name); lookErr == nil {
+			return path, nil
 		}
 	}
-
-	// Check PATH
-	if path, err := exec.LookPath("armur-server"); err == nil {
-		return path, nil
-	}
-
-	return "", fmt.Errorf("armur-server binary not found; install it or run the server with Docker")
+	return "", fmt.Errorf("trishul-server binary not found; install it or run the server with Docker (for a serverless scan of a local repo, use trishul-ci .)")
 }
 
 // startEmbeddedServer starts the server as a background process and writes a PID file.
