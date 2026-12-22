@@ -39,7 +39,7 @@ func TestRenderFindings(t *testing.T) {
 func TestBlockMessage(t *testing.T) {
 	fs := []Finding{{RuleID: "R", Severity: "high", Path: "a.go", Line: 1, Message: "m"}}
 	msg := blockMessage(fs, "high")
-	if !strings.Contains(msg, "blocked this edit: 1 new issue at or above \"high\"") {
+	if !strings.Contains(msg, "this edit introduced 1 security issue at or above \"high\"") {
 		t.Errorf("unexpected block message:\n%s", msg)
 	}
 	if !strings.Contains(msg, "trishul-ignore[RULE-ID]") {
@@ -48,7 +48,7 @@ func TestBlockMessage(t *testing.T) {
 
 	// Plural form for multiple findings.
 	two := blockMessage([]Finding{fs[0], fs[0]}, "medium")
-	if !strings.Contains(two, "2 new issues") {
+	if !strings.Contains(two, "2 security issues") {
 		t.Errorf("expected pluralized count:\n%s", two)
 	}
 }

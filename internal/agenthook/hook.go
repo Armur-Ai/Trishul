@@ -32,6 +32,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const (
@@ -48,9 +49,18 @@ var editTools = map[string]bool{
 	"Write": true, "Edit": true, "MultiEdit": true, "NotebookEdit": true,
 }
 
+// Agent dialects the hook understands. They share the exit-code contract (exit 2
+// + stderr feeds the reason back to the model) but differ in tool names, edit
+// payloads and what Stop may print.
+const (
+	AgentClaudeCode = "claude-code"
+	AgentCodex      = "codex"
+)
+
 // Options configures Run. The zero value is production-ready; tests override the
 // scanners (for determinism) and TmpRoot (for isolation).
 type Options struct {
+	Agent       string   // AgentClaudeCode (default) or AgentCodex
 	Scanner     ScanFunc // nil → prgate-backed built-in scan
 	BashScanner BashFunc // nil → agentsec-backed AGENT-EXEC classifier
 	TmpRoot     string   // nil/"" → <os.TempDir()>/trishul-hook
@@ -66,6 +76,9 @@ func (o Options) withDefaults() Options {
 	if o.TmpRoot == "" {
 		o.TmpRoot = filepath.Join(os.TempDir(), "trishul-hook")
 	}
+	if o.Agent == "" {
+		o.Agent = AgentClaudeCode
+	}
 	return o
 }
 
@@ -78,8 +91,16 @@ type hookInput struct {
 	ToolInput     json.RawMessage `json:"tool_input"`
 }
 
+// patchTools are the edit tools that carry an apply_patch envelope in
+// tool_input.command (Codex) or tool_input.patchText (OpenCode's patch tool).
+var patchTools = map[string]bool{"apply_patch": true, "patch": true}
+
+// shellTools are the tool names agents use for shell commands.
+var shellTools = map[string]bool{"Bash": true, "exec_command": true, "shell": true}
+
 // Run reads one hook event from stdin and returns the process exit code. It is
-// the single entry point used by the `trishul hook claude-code` command.
+// the single entry point used by the `trishul hook claude-code` and
+// `trishul hook codex` commands.
 func Run(stdin io.Reader, stdout, stderr io.Writer, opts Options) int {
 	opts = opts.withDefaults()
 
@@ -96,11 +117,14 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, opts Options) int {
 
 	switch in.HookEventName {
 	case "PreToolUse":
-		if in.ToolName == "Bash" {
+		if shellTools[in.ToolName] {
 			return handleBash(in, cfg, opts, stderr)
 		}
 		return exitOK
 	case "PostToolUse":
+		if patchTools[in.ToolName] {
+			return handlePatch(in, cfg, opts, stderr)
+		}
 		if editTools[in.ToolName] {
 			return handleEdit(in, cfg, opts, stderr)
 		}
@@ -112,8 +136,8 @@ func Run(stdin io.Reader, stdout, stderr io.Writer, opts Options) int {
 	}
 }
 
-// handleEdit scans the touched file, diffs against its pre-edit state, and
-// decides whether to block.
+// handleEdit scans the file a Claude-style edit tool touched, diffs against its
+// pre-edit state, and decides whether to block.
 func handleEdit(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 	ei := decodeEditInput(in.ToolInput)
 	abs, rel, ok := resolvePath(in.CWD, ei)
@@ -126,14 +150,72 @@ func handleEdit(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 	sess.Edits++ // this edit is "checked" even if nothing is found
 	defer sess.save(sessPath)
 
+	blockable, warnings := checkFile(sess, cfg, opts, abs, rel, func(post []byte) ([]byte, bool) {
+		return reconstructPre(in.ToolName, ei, post)
+	})
+	return report(sess, cfg, blockable, warnings, stderr)
+}
+
+// handlePatch scans every file an apply_patch envelope added or updated.
+func handlePatch(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
+	var pi struct {
+		Command   string `json:"command"`
+		Input     string `json:"input"`
+		Patch     string `json:"patch"`
+		PatchText string `json:"patchText"`
+	}
+	if err := json.Unmarshal(in.ToolInput, &pi); err != nil {
+		// Some clients send the patch as a bare JSON string.
+		var raw string
+		if json.Unmarshal(in.ToolInput, &raw) != nil {
+			return exitOK
+		}
+		pi.Command = raw
+	}
+	patch := firstNonEmpty(pi.Command, pi.PatchText, pi.Patch, pi.Input)
+	files := parseApplyPatch(patch)
+	if len(files) == 0 {
+		return exitOK
+	}
+
+	sessPath := sessionPath(opts.TmpRoot, in.SessionID)
+	sess := loadSession(sessPath)
+	sess.Edits++
+	defer sess.save(sessPath)
+
+	var blockable, warnings []Finding
+	for _, pf := range files {
+		if pf.Op == patchDelete {
+			continue
+		}
+		abs, rel, ok := resolvePath(in.CWD, editInput{FilePath: pf.target()})
+		if !ok {
+			continue
+		}
+		pf := pf
+		b, w := checkFile(sess, cfg, opts, abs, rel, func(post []byte) ([]byte, bool) {
+			return reversePatch(pf, post)
+		})
+		blockable = append(blockable, b...)
+		warnings = append(warnings, w...)
+	}
+	return report(sess, cfg, blockable, warnings, stderr)
+}
+
+// checkFile scans one edited file and returns the new findings that should
+// block and those downgraded to warnings. pre reconstructs the pre-edit content
+// from the post-edit content when the payload allows it.
+func checkFile(sess *session, cfg Config, opts Options, abs, rel string,
+	pre func(post []byte) ([]byte, bool)) (blockable, warnings []Finding) {
+
 	post, err := os.ReadFile(abs)
 	if err != nil {
-		return exitOK // file gone / unreadable: nothing to scan
+		return nil, nil // file gone / unreadable: nothing to scan
 	}
 
 	head, err := scanFile(opts.Scanner, opts.TmpRoot, rel, post)
 	if err != nil {
-		return exitOK // scan failure must not fail the hook
+		return nil, nil // scan failure must not fail the hook
 	}
 	head = applySuppressions(head, rel, post, cfg)
 
@@ -141,10 +223,10 @@ func handleEdit(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 	// fingerprints for this file, plus (when reconstructable) the pre-edit
 	// content's findings.
 	base := sess.baseline(rel)
-	if pre, havePre := reconstructPre(in.ToolName, ei, post); havePre {
-		preFindings, err := scanFile(opts.Scanner, opts.TmpRoot, rel, pre)
+	if preContent, havePre := pre(post); havePre {
+		preFindings, err := scanFile(opts.Scanner, opts.TmpRoot, rel, preContent)
 		if err == nil {
-			preFindings = applySuppressions(preFindings, rel, pre, cfg)
+			preFindings = applySuppressions(preFindings, rel, preContent, cfg)
 			for fp := range fingerprintSet(preFindings) {
 				base[fp] = true
 			}
@@ -164,7 +246,6 @@ func handleEdit(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 	sess.setFile(rel, head)
 
 	// Severity gate + loop breaker.
-	var blockable, warnings []Finding
 	for _, f := range news {
 		if rank(f.Severity) < rank(cfg.BlockOn) {
 			continue // below threshold: ignore silently
@@ -177,9 +258,13 @@ func handleEdit(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 		sess.Reports[key]++
 		blockable = append(blockable, f)
 	}
+	return blockable, warnings
+}
+
+// report writes the block / warning message and returns the exit code.
+func report(sess *session, cfg Config, blockable, warnings []Finding, stderr io.Writer) int {
 	sortFindings(blockable)
 	sortFindings(warnings)
-
 	if len(blockable) > 0 {
 		sess.Blocked += len(blockable)
 		io.WriteString(stderr, blockMessage(blockable, cfg.BlockOn))
@@ -187,9 +272,17 @@ func handleEdit(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 	}
 	if len(warnings) > 0 {
 		io.WriteString(stderr, warnMessage(warnings))
-		return exitOK
 	}
 	return exitOK
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // handleBash classifies a shell command before it runs.
@@ -232,7 +325,17 @@ func handleBash(in hookInput, cfg Config, opts Options, stderr io.Writer) int {
 func handleSummary(in hookInput, opts Options, stdout io.Writer) int {
 	sessPath := sessionPath(opts.TmpRoot, in.SessionID)
 	sess := loadSession(sessPath)
-	io.WriteString(stdout, summaryMessage(sess.Edits, sess.Blocked))
+	msg := summaryMessage(sess.Edits, sess.Blocked)
+	if opts.Agent == AgentCodex {
+		// Codex rejects plain-text stdout from Stop and ignores SessionEnd
+		// output, so the tally goes out as a JSON systemMessage on Stop only.
+		if in.HookEventName == "Stop" && sess.Edits > 0 {
+			out, _ := json.Marshal(map[string]string{"systemMessage": strings.TrimSpace(msg)})
+			stdout.Write(append(out, '\n'))
+		}
+	} else {
+		io.WriteString(stdout, msg)
+	}
 	if in.HookEventName == "SessionEnd" {
 		_ = os.Remove(sessPath) // tidy up at end of session
 	}
