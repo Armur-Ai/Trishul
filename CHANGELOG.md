@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-22
+
 ### Changed
 - npm: one package, `@armurai/trishul`, replaces `trishul-cli` and its five per-platform packages. It has no install scripts; on first run it downloads the release binary for the machine, verifies its SHA-256 against checksums shipped inside the npm package, and caches it in `~/.cache/trishul/<version>/`. Adds Windows arm64.
+- Releases now publish to npm automatically (trusted publishing, no token).
 
 ## [0.2.1] - 2026-12-22
 
