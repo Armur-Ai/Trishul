@@ -38,12 +38,16 @@ func plural(n int) string {
 // blockMessage is the stderr shown when an edit introduces blocking findings.
 func blockMessage(fs []Finding, blockOn string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Trishul blocked this edit: %d new issue%s at or above %q.\n\n",
+	fmt.Fprintf(&b, "Trishul: this edit introduced %d security issue%s at or above %q.\n\n",
 		len(fs), plural(len(fs)), blockOn)
 	b.WriteString(renderFindings(fs))
-	b.WriteString("\nResolve the issue")
-	b.WriteString(plural(len(fs)))
-	b.WriteString(", or add a reviewed inline suppression (e.g. trishul-ignore[RULE-ID]: reason).\n")
+	b.WriteString("\nThe edit was saved. Fix ")
+	if len(fs) == 1 {
+		b.WriteString("it")
+	} else {
+		b.WriteString("them")
+	}
+	b.WriteString(" now with a follow-up edit, or, if it is a false positive, add a reviewed inline suppression (e.g. trishul-ignore[RULE-ID]: reason).\n")
 	return b.String()
 }
 

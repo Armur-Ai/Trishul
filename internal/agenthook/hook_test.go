@@ -106,13 +106,13 @@ func TestPostToolUse(t *testing.T) {
 		if code != 2 {
 			t.Fatalf("exit code = %d, want 2", code)
 		}
-		want := `Trishul blocked this edit: 1 new issue at or above "high".
+		want := `Trishul: this edit introduced 1 security issue at or above "high".
 
   [HIGH] TEST-HIGH  app.py:1
     why: high issue
     fix: fix it
 
-Resolve the issue, or add a reviewed inline suppression (e.g. trishul-ignore[RULE-ID]: reason).
+The edit was saved. Fix it now with a follow-up edit, or, if it is a false positive, add a reviewed inline suppression (e.g. trishul-ignore[RULE-ID]: reason).
 `
 		if stderr != want {
 			t.Fatalf("stderr mismatch\n--- got ---\n%s\n--- want ---\n%s", stderr, want)
