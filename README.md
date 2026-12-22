@@ -45,8 +45,8 @@ macOS and Linux. No sudo, Homebrew, Go or Docker. It installs `trishul` and `tri
 <details>
 <summary>Other ways: npm, Windows, <code>command not found</code></summary>
 
-- **npm** (any OS with Node 16+): `npm install -g @armurai/trishul`. This gives you `trishul`; use the script above if you also want `trishul-ci`.
-- **Windows:** download `trishul_<version>_windows_amd64.zip` from [Releases](https://github.com/Armur-Ai/Trishul/releases) and put `trishul.exe` on your PATH.
+- **npm** (any OS with Node 16+): `npm install -g @armurai/trishul`. Installs both `trishul` and `trishul-ci`.
+- **Windows:** use npm, or download the `trishul_…_windows_amd64.zip` and `trishul-ci_…_windows_amd64.zip` from [Releases](https://github.com/Armur-Ai/Trishul/releases) and put both `.exe` files on your PATH.
 - **`trishul: command not found`?** Add the install folder to your PATH, then open a new terminal:
   ```bash
   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc    # or ~/.bashrc

@@ -10,21 +10,21 @@ fixes it in the same turn, and checks the pull requests you merge.
 ## Use it
 
 ```bash
-npm install -g @armurai/trishul
+npm install -g @armurai/trishul        # installs `trishul` and `trishul-ci`
 
 trishul init claude && trishul mcp setup claude   # Claude Code
 trishul init codex                                # Codex (then run /hooks in Codex and trust the hooks)
 trishul init opencode                             # OpenCode
 ```
 
-Or run the MCP server directly with `npx -y @armurai/trishul mcp`.
+Scan a folder with `trishul-ci .`, or run the MCP server directly with `npx -y @armurai/trishul mcp`.
 
 Full guide: https://github.com/Armur-Ai/Trishul#-get-started-in-2-minutes
 
 ## How it works
 
 The package has no install scripts and no dependencies. The first time you run `trishul`,
-it downloads the binary for your OS and CPU from the matching
+(or `trishul-ci`), it downloads that binary for your OS and CPU from the matching
 [GitHub release](https://github.com/Armur-Ai/Trishul/releases), checks its SHA-256 against
 the checksums shipped inside this package, and caches it in `~/.cache/trishul/<version>/`.
 If anything doesn't match, it refuses to run.

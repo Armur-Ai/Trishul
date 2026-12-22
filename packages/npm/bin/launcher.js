@@ -1,7 +1,6 @@
-#!/usr/bin/env node
 "use strict";
 
-// @armurai/trishul launcher.
+// @armurai/trishul launcher, shared by the `trishul` and `trishul-ci` commands.
 //
 // One small npm package, no install scripts. On first run it downloads the
 // Trishul binary for this machine from the matching GitHub release, verifies
@@ -37,10 +36,11 @@ const RELEASE_TARGETS = {
 };
 
 const KEY = `${process.platform} ${process.arch}`;
-const BIN_NAME = process.platform === "win32" ? "trishul.exe" : "trishul";
+let TOOL = "trishul";
+let BIN_NAME = "trishul";
 
 function fail(msg) {
-  console.error(`trishul: ${msg}`);
+  console.error(`${TOOL}: ${msg}`);
   process.exit(1);
 }
 
@@ -175,7 +175,7 @@ async function downloadVerifyExtract() {
   if (fs.existsSync(binPath)) return binPath; // already fetched & verified earlier
 
   const tag = `v${VERSION}`;
-  const archive = `trishul_${VERSION}_${target.os}_${target.arch}.${target.ext}`;
+  const archive = `${TOOL}_${VERSION}_${target.os}_${target.arch}.${target.ext}`;
   const baseURL = `https://github.com/${REPO}/releases/download/${tag}`;
 
   // The expected hash ships inside this npm package, so a tampered release
@@ -187,7 +187,7 @@ async function downloadVerifyExtract() {
     fail("checksums.json is missing from this package; refusing to download an unverified binary.");
   }
 
-  console.error(`trishul: first run, fetching the verified ${tag} binary for ${process.platform}/${process.arch}...`);
+  console.error(`${TOOL}: first run, fetching the verified ${tag} ${TOOL} binary for ${process.platform}/${process.arch}...`);
 
   let archiveBuf;
   try {
@@ -239,4 +239,8 @@ async function main() {
   run(fetched);
 }
 
-main().catch((err) => fail(err && err.message ? err.message : String(err)));
+module.exports = function launch(tool) {
+  TOOL = tool;
+  BIN_NAME = process.platform === "win32" ? `${tool}.exe` : tool;
+  main().catch((err) => fail(err && err.message ? err.message : String(err)));
+};

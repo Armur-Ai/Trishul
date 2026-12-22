@@ -3,7 +3,8 @@
   "version": "0.0.0-placeholder",
   "description": "Trishul: local-first security scanner for AI-generated code. Scans what Claude Code, Codex and OpenCode write, and the PRs you merge.",
   "bin": {
-    "trishul": "bin/trishul.js"
+    "trishul": "bin/trishul.js",
+    "trishul-ci": "bin/trishul-ci.js"
   },
   "files": [
     "bin/",
