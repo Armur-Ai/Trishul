@@ -16,7 +16,7 @@ var mcpCmd = &cobra.Command{
 	Use:   "mcp",
 	Short: "Start Trishul as an MCP server for AI coding assistants",
 	Long: `Start Trishul as a Model Context Protocol (MCP) server over stdio, so AI
-coding assistants (Claude Code, Cursor, Windsurf, …) can call Trishul's scan,
+coding assistants (Claude Code, Codex, OpenCode, Cursor, Windsurf, …) can call Trishul's scan,
 audit and explain tools. Everything runs locally; no code leaves your machine.
 
 One-line setup:  trishul mcp setup claude`,
@@ -36,10 +36,34 @@ var mcpSetupCmd = &cobra.Command{
 	Long: `Adds (or with --uninstall removes) a "trishul" MCP server entry in the client's
 config, preserving your other servers and writing a .bak backup first.
 
-Clients: claude, cursor, windsurf, vscode. --project writes the repo-local config
+Clients: claude, codex, opencode, cursor, windsurf, vscode. --project writes the repo-local config
 instead of the user-level one.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
+		switch args[0] {
+		case "codex":
+			path := filepath.Join(codexDir(mcpSetupProject), "config.toml")
+			var action string
+			var err error
+			if mcpSetupUninstall {
+				action, err = removeCodexMCP(path)
+			} else {
+				action, err = upsertCodexMCP(path)
+			}
+			if err != nil {
+				return err
+			}
+			fmt.Println(color.GreenString("%s %s", action, path))
+			return nil
+		case "opencode":
+			_, path := openCodePaths(mcpSetupProject)
+			action, err := upsertOpenCodeMCP(path, mcpSetupUninstall)
+			if err != nil {
+				return err
+			}
+			fmt.Println(color.GreenString("%s %s", action, path))
+			return nil
+		}
 		home, _ := os.UserHomeDir()
 		path, err := mcpClientConfigPath(args[0], mcpSetupProject, home)
 		if err != nil {
@@ -77,7 +101,7 @@ func mcpClientConfigPath(client string, project bool, home string) (string, erro
 	case "vscode":
 		return filepath.Join(".vscode", "mcp.json"), nil
 	default:
-		return "", fmt.Errorf("unknown client %q (supported: claude, cursor, windsurf, vscode)", client)
+		return "", fmt.Errorf("unknown client %q (supported: claude, codex, opencode, cursor, windsurf, vscode)", client)
 	}
 }
 
