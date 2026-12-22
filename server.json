@@ -6,14 +6,14 @@
     "url": "https://github.com/Armur-Ai/Trishul",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "websiteUrl": "https://trishul.dev",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "trishul-cli",
-      "version": "0.2.0",
+      "identifier": "@armurai/trishul",
+      "version": "0.2.1",
       "transport": {
         "type": "stdio"
       },
@@ -30,7 +30,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "trishul-cli",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "transport": {
         "type": "stdio"
       },

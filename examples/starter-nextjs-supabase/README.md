@@ -13,9 +13,9 @@ A minimal Next.js + Supabase starter pre-wired with **Trishul** security:
 
 ```bash
 # scan locally
-npx trishul-cli scan .
+npx @armurai/trishul scan .
 # or install the agent guard
-npx trishul-cli init claude
+npx @armurai/trishul init claude
 ```
 
 > This directory is a **template**. The owner publishes it as the public repo

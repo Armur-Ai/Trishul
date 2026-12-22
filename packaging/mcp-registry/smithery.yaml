@@ -21,7 +21,7 @@ license: MIT
 icon: https://trishul.dev/favicon.ico
 
 # How Smithery launches the server. Trishul must already be installed and on
-# PATH (`brew install armur-ai/tap/trishul`, `npx trishul-cli`, or
+# PATH (`brew install armur-ai/tap/trishul`, `npx @armurai/trishul`, or
 # `go install github.com/Armur-Ai/Trishul/cli@latest`). No secrets required.
 startCommand:
   type: stdio
