@@ -65,6 +65,50 @@ get_latest_version() {
     rm -f "$tmpfile"
 }
 
+# install_one PREFIX BINARY: download PREFIX_<ver>_<os>_<arch>, verify its
+# sha256 against checksums.txt (exact filename match), and install BINARY.
+install_one() {
+    prefix="$1"; bin="$2"
+    FILENAME="${prefix}_${TAG}_${OS}_${ARCH}.${EXT}"
+    URL="https://github.com/${REPO}/releases/download/${VERSION}/${FILENAME}"
+    info "Downloading ${FILENAME}..."
+    fetch "$URL" "${TMP_DIR}/${FILENAME}" || return 1
+
+    if [ -s "${TMP_DIR}/checksums.txt" ]; then
+        EXPECTED=$(awk -v f="$FILENAME" '$2 == f {print $1}' "${TMP_DIR}/checksums.txt")
+        if [ -n "$EXPECTED" ]; then
+            ACTUAL=""
+            if command -v sha256sum > /dev/null 2>&1; then
+                ACTUAL=$(sha256sum "${TMP_DIR}/${FILENAME}" | awk '{print $1}')
+            elif command -v shasum > /dev/null 2>&1; then
+                ACTUAL=$(shasum -a 256 "${TMP_DIR}/${FILENAME}" | awk '{print $1}')
+            fi
+            if [ -n "$ACTUAL" ] && [ "$EXPECTED" != "$ACTUAL" ]; then
+                error "Checksum mismatch for ${FILENAME}! Expected: ${EXPECTED}, Got: ${ACTUAL}"
+            fi
+            success "Checksum verified (${FILENAME})"
+        fi
+    fi
+
+    mkdir -p "${TMP_DIR}/x-${prefix}"
+    if [ "$EXT" = "tar.gz" ]; then
+        tar -xzf "${TMP_DIR}/${FILENAME}" -C "${TMP_DIR}/x-${prefix}"
+    else
+        unzip -q "${TMP_DIR}/${FILENAME}" -d "${TMP_DIR}/x-${prefix}"
+    fi
+
+    mkdir -p "$INSTALL_DIR" 2>/dev/null || true
+    if [ -w "$INSTALL_DIR" ]; then
+        mv "${TMP_DIR}/x-${prefix}/${bin}" "${INSTALL_DIR}/${bin}"
+        chmod +x "${INSTALL_DIR}/${bin}"
+    else
+        info "Installing to ${INSTALL_DIR} (requires sudo)..."
+        sudo mv "${TMP_DIR}/x-${prefix}/${bin}" "${INSTALL_DIR}/${bin}"
+        sudo chmod +x "${INSTALL_DIR}/${bin}"
+    fi
+    success "${bin} installed to ${INSTALL_DIR}/${bin}"
+}
+
 main() {
     OS=$(detect_os)
     ARCH=$(detect_arch)
@@ -81,9 +125,6 @@ main() {
         BINARY_NAME="trishul.exe"
     fi
 
-    FILENAME="trishul_${TAG}_${OS}_${ARCH}.${EXT}"
-    URL="https://github.com/${REPO}/releases/download/${VERSION}/${FILENAME}"
-
     echo ""
     info "trishul installer"
     info "Version:  ${VERSION}"
@@ -93,48 +134,21 @@ main() {
     TMP_DIR=$(mktemp -d)
     trap 'rm -rf "$TMP_DIR"' EXIT
 
-    info "Downloading ${FILENAME}..."
-    fetch "$URL" "${TMP_DIR}/${FILENAME}"
-
-    # Verify checksum
     CHECKSUM_URL="https://github.com/${REPO}/releases/download/${VERSION}/checksums.txt"
-    if fetch "$CHECKSUM_URL" "${TMP_DIR}/checksums.txt" 2>/dev/null; then
-        EXPECTED=$(grep "$FILENAME" "${TMP_DIR}/checksums.txt" | awk '{print $1}')
-        if [ -n "$EXPECTED" ]; then
-            if command -v sha256sum > /dev/null 2>&1; then
-                ACTUAL=$(sha256sum "${TMP_DIR}/${FILENAME}" | awk '{print $1}')
-            elif command -v shasum > /dev/null 2>&1; then
-                ACTUAL=$(shasum -a 256 "${TMP_DIR}/${FILENAME}" | awk '{print $1}')
-            fi
-            if [ -n "$ACTUAL" ] && [ "$EXPECTED" != "$ACTUAL" ]; then
-                error "Checksum mismatch! Expected: ${EXPECTED}, Got: ${ACTUAL}"
-            fi
-            success "Checksum verified"
-        fi
-    fi
+    fetch "$CHECKSUM_URL" "${TMP_DIR}/checksums.txt" 2>/dev/null || true
 
-    info "Extracting..."
-    if [ "$EXT" = "tar.gz" ]; then
-        tar -xzf "${TMP_DIR}/${FILENAME}" -C "$TMP_DIR"
-    else
-        unzip -q "${TMP_DIR}/${FILENAME}" -d "$TMP_DIR"
-    fi
-
-    # Install binary
-    if [ -w "$INSTALL_DIR" ]; then
-        mv "${TMP_DIR}/${BINARY_NAME}" "${INSTALL_DIR}/${BINARY_NAME}"
-        chmod +x "${INSTALL_DIR}/${BINARY_NAME}"
-    else
-        info "Installing to ${INSTALL_DIR} (requires sudo)..."
-        sudo mv "${TMP_DIR}/${BINARY_NAME}" "${INSTALL_DIR}/${BINARY_NAME}"
-        sudo chmod +x "${INSTALL_DIR}/${BINARY_NAME}"
-    fi
+    # trishul: the CLI, agent hooks and MCP server. trishul-ci: the serverless
+    # PR-gate scanner (scan a local repo / a PR diff).
+    install_one trishul "$BINARY_NAME"
+    CI_BIN="trishul-ci"; [ "$OS" = "windows" ] && CI_BIN="trishul-ci.exe"
+    install_one trishul-ci "$CI_BIN" || info "trishul-ci not in this release; skipped"
 
     echo ""
     success "trishul ${VERSION} installed to ${INSTALL_DIR}/${BINARY_NAME}"
     echo ""
     echo "  Get started:"
-    echo "    ${CYAN}trishul run .${NC}        scan current directory"
+    echo "    ${CYAN}trishul init claude${NC} / ${CYAN}codex${NC} / ${CYAN}opencode${NC}   guard your coding agent"
+    echo "    ${CYAN}trishul-ci .${NC}         scan the current repo"
     echo "    ${CYAN}trishul doctor${NC}       check tool availability"
     echo "    ${CYAN}trishul --help${NC}       see all commands"
     echo ""
