@@ -6,52 +6,68 @@
 
 **Scan the code your AI agents write — and the untrusted pull requests they review — before it reaches production.**
 
+[![Release](https://img.shields.io/github/v/release/Armur-Ai/Trishul?color=f5a524&label=release)](https://github.com/Armur-Ai/Trishul/releases/latest)
+[![npm](https://img.shields.io/npm/v/@armurai/trishul?color=cb3837&logo=npm&label=npm)](https://www.npmjs.com/package/@armurai/trishul)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22d3ee.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25+-2dd4bf?logo=go&logoColor=white)](https://golang.org)
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-f5a524)](#outputs)
 [![GitHub Stars](https://img.shields.io/github/stars/Armur-Ai/trishul?style=social)](https://github.com/Armur-Ai/trishul)
 [![Discord](https://img.shields.io/discord/1021371417134125106?label=Discord&logo=discord&color=5865F2)](https://discord.gg/PEycrqvd)
 
-[Why](#why) &bull; [Architecture](#architecture) &bull; [Capabilities](#capabilities) &bull; [Agent security](#-ai-agent-supply-chain-security-the-flagship) &bull; [Get started](#-get-started-in-2-minutes) &bull; [Status](#project-status) &bull; [Roadmap](#roadmap)
+**[🚀 Get started](#-get-started-in-2-minutes)** &bull; [Why](#why) &bull; [Architecture](#architecture) &bull; [Capabilities](#capabilities) &bull; [Agent security](#-ai-agent-supply-chain-security-the-flagship) &bull; [Status](#project-status) &bull; [Roadmap](#roadmap)
 
 </div>
 
 # 🚀 Get started in 2 minutes
 
-<p align="center"><b>Trishul scans every file your AI coding agent writes. If an edit adds a security issue, the agent is told right away and fixes it in the same turn.</b><br>Works with <b>Claude Code</b>, <b>Codex</b> and <b>OpenCode</b>, and on <b>GitHub pull requests</b>. Runs locally; your code never leaves your machine.</p>
+<p align="center">
+<b>Your AI agent writes code. Trishul checks every file it touches.</b><br>
+If an edit adds a security issue, the agent hears about it instantly and fixes it in the same turn.
+</p>
 
-### Step 1: Install Trishul (once per computer)
+<p align="center">
+<code>⚡ real-time guard</code>&nbsp;
+<code>🧰 MCP tools</code>&nbsp;
+<code>🔍 PR reviews, forks included</code>&nbsp;
+<code>🔒 100% local</code>
+</p>
 
-macOS or Linux. No sudo, Homebrew, Go or Docker needed:
+<p align="center">Works with <b>Claude Code</b> · <b>Codex</b> · <b>OpenCode</b> · <b>GitHub</b></p>
+
+### ① Install (once per computer)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$HOME/.local/bin" sh
 ```
 
-Or with npm (any OS with Node 16+): `npm install -g @armurai/trishul`
+macOS and Linux. No sudo, Homebrew, Go or Docker. It installs `trishul` and `trishul-ci` and verifies their checksums.
 
-If `trishul` isn't found afterwards, add the folder to your PATH and open a new terminal:
+<details>
+<summary>Other ways: npm, Windows, <code>command not found</code></summary>
 
-```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc    # or ~/.bashrc
-trishul version
-```
+- **npm** (any OS with Node 16+): `npm install -g @armurai/trishul`. This gives you `trishul`; use the script above if you also want `trishul-ci`.
+- **Windows:** download `trishul_<version>_windows_amd64.zip` from [Releases](https://github.com/Armur-Ai/Trishul/releases) and put `trishul.exe` on your PATH.
+- **`trishul: command not found`?** Add the install folder to your PATH, then open a new terminal:
+  ```bash
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc    # or ~/.bashrc
+  ```
 
-Windows: download the `.zip` from [Releases](https://github.com/Armur-Ai/Trishul/releases) and put `trishul.exe` and `trishul-ci.exe` on your PATH.
+Check it worked: `trishul version`
 
-### Step 2: Connect your coding agent (click yours)
+</details>
+
+### ② Connect your agent (click yours)
 
 <details open>
-<summary><b>Claude Code</b></summary>
+<summary><b>🟠 Claude Code</b></summary>
 
 ```bash
-trishul init claude          # auto-scan after every edit (hooks)
-trishul mcp setup claude     # Trishul tools Claude can call: scan_path, scan_diff, suggest_fix, ...
+trishul init claude && trishul mcp setup claude
 ```
 
-Restart Claude Code. Check with `claude mcp list` (it should show `trishul ✔ Connected`).
+Restart Claude Code. `claude mcp list` should show `trishul ✔ Connected`.
 
-Or, from inside Claude Code, install the plugin (hooks, MCP and the `/trishul:scan` and `/trishul:fix` commands):
+Prefer plugins? Run these inside Claude Code instead (adds `/trishul:scan` and `/trishul:fix` too):
 
 ```
 /plugin marketplace add Armur-Ai/Trishul
@@ -61,21 +77,21 @@ Or, from inside Claude Code, install the plugin (hooks, MCP and the `/trishul:sc
 </details>
 
 <details>
-<summary><b>Codex</b></summary>
+<summary><b>⚫ Codex</b></summary>
 
 ```bash
-trishul init codex           # hooks + MCP server, in ~/.codex
+trishul init codex
 ```
 
-Then open Codex, run **`/hooks`**, and **trust the three Trishul hooks**. Codex skips new hooks until you do. Check the MCP server with `codex mcp list`.
+Open Codex, run **`/hooks`** and **trust the three Trishul hooks**. Codex ignores new hooks until you do. `codex mcp list` should show `trishul`.
 
 </details>
 
 <details>
-<summary><b>OpenCode</b></summary>
+<summary><b>🟢 OpenCode</b></summary>
 
 ```bash
-trishul init opencode        # plugin + MCP server, in ~/.config/opencode
+trishul init opencode
 ```
 
 Restart OpenCode.
@@ -83,20 +99,20 @@ Restart OpenCode.
 </details>
 
 <details>
-<summary><b>GitHub pull requests</b> (scan every PR, including PRs from forks)</summary>
+<summary><b>🐙 GitHub pull requests</b> (every PR, including from forks)</summary>
 
-Run this inside your repo:
+Inside your repo:
 
 ```bash
 trishul init github --pr
 ```
 
-It opens a PR that adds the Trishul Action. After you merge it, every PR gets one comment listing only the issues *that PR* introduces. It never blocks a merge unless you set `fail-on: high`. Details: [docs/ci/github-actions.md](docs/ci/github-actions.md).
+This opens a PR that adds the Trishul Action. Once it's merged, each PR gets one comment listing only the issues **that PR** introduces. It never blocks a merge unless you set `fail-on: high`. [Details →](docs/ci/github-actions.md)
 
 </details>
 
 <details>
-<summary><b>Just scan a folder</b> (no agent)</summary>
+<summary><b>📁 Just scan a folder</b></summary>
 
 ```bash
 trishul-ci .
@@ -104,15 +120,29 @@ trishul-ci .
 
 </details>
 
-Add `--project` to any `trishul init` command to set it up for one repo only, in a config file you can commit for your team.
+> **Tip:** add `--project` to any `trishul init` to set it up for one repo only, in a config file your team can commit.
 
-### Step 3: See it work
+### ③ Watch it catch something
 
-Ask your agent: *"Create `app.js`: an Express server with a `/ping` route that runs `ping -c 1 <host>` using `child_process.exec`, with `host` from the query string."*
+Ask your agent:
 
-Trishul flags the command injection (`EXPLOIT-NODE-CMDI-001`, critical) as soon as the file is written, and the agent rewrites it safely.
+> *Create `app.js`: an Express server with a `/ping` route that runs `ping -c 1 <host>` with `child_process.exec`, taking `host` from the query string.*
 
-Full guide, settings and troubleshooting: **[docs/agents.md](docs/agents.md)**.
+The moment the file is written, the agent gets this from Trishul:
+
+```text
+Trishul: this edit introduced 1 security issue at or above "high".
+
+  [CRITICAL] EXPLOIT-NODE-CMDI-001  app.js:5
+    why: OS command injection — request input reaches child_process
+
+The edit was saved. Fix it now with a follow-up edit, or, if it is a false positive,
+add a reviewed inline suppression (e.g. trishul-ignore[RULE-ID]: reason).
+```
+
+…and it rewrites the route safely. That's it: you're protected. 🔱
+
+📖 **Full guide** (settings, block vs. warn, troubleshooting): [docs/agents.md](docs/agents.md)
 
 ---
 
@@ -507,7 +537,7 @@ Trishul is honest about what works. If something here does not work as written, 
 | **AI Agent Supply-Chain Security** — 6 component analyzers + cross-file correlation | **Working as built-in analyzers** in the engine; run on repository scans and the in-process engine (MCP). Covered by component and end-to-end tests. |
 | In-process scan engine (`engine.ScanLocal`, no server/Redis) | **Working** — used by the MCP tool; CLI `scan .` wiring is a follow-up |
 | Scanning a local directory from the CLI | **Not yet.** Scan a repository URL or a file. |
-| Published packages | **Release archives + install script + GHCR image** from v0.2.0. Homebrew / npm / PyPI: not yet. |
+| Published packages | **Release archives + install script + GHCR image** from v0.2.0; **npm** as [`@armurai/trishul`](https://www.npmjs.com/package/@armurai/trishul). Homebrew / PyPI: not yet. |
 | Real-time agent guard: Claude Code, Codex, OpenCode | **Working** — `trishul init claude` / `codex` / `opencode`; scans each edit, feeds new issues back to the agent. See [docs/agents.md](docs/agents.md). |
 | PR gate: `trishul-ci`, GitHub Action (incl. PRs from forks) | **Working.** Diff-aware (only new findings), baseline file, SARIF, one comment edited in place, check-run annotations. Pre-commit hook: not yet. |
 | MCP server for Claude Code, Codex, OpenCode, Cursor, Windsurf | **Working** — `trishul mcp`; one-line setup with `trishul mcp setup <client>` |
