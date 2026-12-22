@@ -1,9 +1,9 @@
 name: npm publish (trishul-cli)
 
 # Publishes the `trishul-cli` npm package and its 5 platform packages when a
-# GitHub Release is published. This is OPTIONAL and GATED: it is a no-op unless
-# the repository has an NPM_TOKEN secret. The release itself is never affected
-# by this workflow — a missing token simply skips publishing.
+# GitHub Release is published, using npm trusted publishing (OIDC, no token;
+# provenance is attached automatically). Gated on the NPM_PUBLISH repository
+# variable; the release itself is never affected by this workflow.
 
 on:
   release:
@@ -14,29 +14,11 @@ permissions:
   contents: read
 
 jobs:
-  # The `secrets` context cannot be used in a job-level `if`, so a tiny gate job
-  # reads the secret into a step output (env CAN reference secrets) and the real
-  # job depends on it. This guarantees a clean skip when the token is absent.
-  gate:
-    runs-on: ubuntu-latest
-    outputs:
-      enabled: ${{ steps.check.outputs.enabled }}
-    steps:
-      - id: check
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            echo "NPM_TOKEN present: npm publish will run."
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "NPM_TOKEN absent: skipping npm publish (release unaffected)."
-          fi
-
   publish:
-    needs: gate
-    if: needs.gate.outputs.enabled == 'true'
+    # Trusted publishing (OIDC): no npm token. Turn on by setting the repository
+    # variable NPM_PUBLISH=true once each package has a trusted publisher on
+    # npmjs.com (Armur-Ai / Trishul / npm-publish.yml, "Allow npm publish").
+    if: vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -53,8 +35,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing needs npm >= 11.5.1.
+      - name: Update npm
+        run: npm install -g npm@latest && npm --version
 
       # Build the full cross-platform binary matrix (no publishing to GitHub).
       - name: Build binaries (goreleaser)
@@ -76,13 +62,9 @@ jobs:
           set -euo pipefail
           for dir in packages/npm/dist-platform/*/; do
             echo "Publishing $dir"
-            ( cd "$dir" && npm publish --provenance --access public )
+            ( cd "$dir" && npm publish --access public )
           done
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish root package
-        run: npm publish --provenance --access public
+        run: npm publish --access public
         working-directory: packages/npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
