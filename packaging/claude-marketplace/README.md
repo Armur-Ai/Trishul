@@ -1,3 +1,17 @@
+# Claude Code plugin marketplace
+
+**Live:** the Trishul repo root is the marketplace (`.claude-plugin/marketplace.json`,
+plugin source `./plugins/claude-code`), so users run:
+
+```
+/plugin marketplace add Armur-Ai/Trishul
+/plugin install trishul@armur-claude-plugins
+```
+
+The notes below describe the earlier plan for a separate `Armur-Ai/claude-plugins`
+repo; it is no longer needed. Keep `.claude-plugin/marketplace.json` and
+`plugins/claude-code/.claude-plugin/plugin.json` versions in step with releases.
+
 # Claude Code plugin marketplace — `armur-claude-plugins`
 
 This directory holds the **marketplace manifest** (`marketplace.json`) for

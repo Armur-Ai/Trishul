@@ -2,7 +2,7 @@
 
 > **Deprecated — Trishul is local-first (2026-11-23).** The hosted GitHub App ran
 > scans on our servers. We no longer do that: **your code never leaves your
-> environment.** Use the **[GitHub Action](ci/github-actions.md)** instead — it runs
+> environment.** Use the **[GitHub Action](ci/github-actions.md)** instead (`trishul init github --pr` sets it up, including comments on PRs from forks) — it runs
 > the identical hermetic scan inside your own CI, and GitHub's Security tab is your
 > free dashboard. The hosted App is frozen (no new features, not public) and this
 > page is kept for historical reference only.

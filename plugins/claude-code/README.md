@@ -30,17 +30,20 @@ The `trishul` binary must be on your `PATH`. The plugin's hooks, MCP server, and
 commands all shell out to it.
 
 ```sh
-# Build from source (Go 1.25+)
-go install github.com/Armur-Ai/Trishul/cmd/trishul@latest
-trishul --version
+curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$HOME/.local/bin" sh
+trishul version
 ```
+
+Or grab an archive from [Releases](https://github.com/Armur-Ai/Trishul/releases).
+Using Codex or OpenCode too? See [docs/agents.md](../../docs/agents.md):
+`trishul init codex`, `trishul init opencode`.
 
 ## Install
 
-Once the marketplace repo exists (see below), add it and install:
+The Trishul repo is itself a plugin marketplace. In Claude Code:
 
 ```
-/plugin marketplace add Armur-Ai/claude-plugins
+/plugin marketplace add Armur-Ai/Trishul
 /plugin install trishul@armur-claude-plugins
 ```
 
