@@ -1,37 +1,37 @@
-name: npm publish (trishul-cli)
+name: npm publish (@armurai/trishul)
 
-# Publishes the `trishul-cli` npm package and its 5 platform packages when a
-# GitHub Release is published, using npm trusted publishing (OIDC, no token;
-# provenance is attached automatically). Gated on the NPM_PUBLISH repository
-# variable; the release itself is never affected by this workflow.
+# Publishes the single @armurai/trishul npm package when a GitHub Release is
+# published. The package is a small launcher: on first run it downloads the
+# release binary and verifies it against the checksums baked in here.
+#
+# Uses npm trusted publishing (OIDC): no token, provenance attached
+# automatically. Gated on the NPM_PUBLISH repository variable; set it to "true"
+# once @armurai/trishul has a trusted publisher on npmjs.com
+# (Armur-Ai / Trishul / npm-publish.yml, "Allow npm publish").
 
 on:
   release:
     types: [published]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v0.2.1)"
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   publish:
-    # Trusted publishing (OIDC): no npm token. Turn on by setting the repository
-    # variable NPM_PUBLISH=true once each package has a trusted publisher on
-    # npmjs.com (Armur-Ai / Trishul / npm-publish.yml, "Allow npm publish").
     if: vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # required for npm provenance
+      id-token: write # trusted publishing + provenance
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # goreleaser needs tags/history for versioning
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
 
       - uses: actions/setup-node@v4
         with:
@@ -42,29 +42,14 @@ jobs:
       - name: Update npm
         run: npm install -g npm@latest && npm --version
 
-      # Build the full cross-platform binary matrix (no publishing to GitHub).
-      - name: Build binaries (goreleaser)
-        uses: goreleaser/goreleaser-action@v6
-        with:
-          distribution: goreleaser
-          version: latest
-          args: build --clean
+      - name: Fetch release checksums
+        run: gh release download "$TAG" -p checksums.txt -D "$RUNNER_TEMP"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
 
-      - name: Generate npm platform packages
-        run: node scripts/npm/build-packages.mjs --dist dist --out packages/npm/dist-platform
-        env:
-          GITHUB_REF_NAME: ${{ github.event.release.tag_name || github.ref_name }}
+      - name: Stamp version and checksums
+        run: node scripts/npm/prepare.mjs --version "$TAG" --checksums "$RUNNER_TEMP/checksums.txt"
 
-      - name: Publish platform packages
-        run: |
-          set -euo pipefail
-          for dir in packages/npm/dist-platform/*/; do
-            echo "Publishing $dir"
-            ( cd "$dir" && npm publish --access public )
-          done
-
-      - name: Publish root package
+      - name: Publish
         run: npm publish --access public
         working-directory: packages/npm

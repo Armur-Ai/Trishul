@@ -30,7 +30,7 @@ First get the `trishul` binary, if you don't have it:
 
 ```bash
 brew install armur-ai/tap/trishul          # Homebrew (macOS / Linux)
-npx trishul-cli --version                   # npm
+npx @armurai/trishul version                  # npm
 go install github.com/Armur-Ai/Trishul/cli@latest   # Go
 ```
 
@@ -81,7 +81,7 @@ caught before merge.
 
 > These artifacts are **prepared only**. Do **not** publish or submit from CI or
 > from an agent. Each target below is a human/owner action, to be done once the
-> v0.2.0 packages (`trishul-cli` on npm + PyPI, Homebrew tap) are actually
+> v0.2.0 packages (`@armurai/trishul` on npm, `trishul-cli` on PyPI, Homebrew tap) are actually
 > published.
 
 - [ ] **(D-HUMAN) Official MCP Registry** — install the `mcp-publisher` CLI,

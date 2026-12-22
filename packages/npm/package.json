@@ -1,12 +1,13 @@
 {
-  "name": "trishul-cli",
+  "name": "@armurai/trishul",
   "version": "0.0.0-placeholder",
-  "description": "trishul — Security Scanner for Vibe-Coded Software. SAST, SCA, secrets, and IaC scanning for AI-generated code.",
+  "description": "Trishul: local-first security scanner for AI-generated code. Scans what Claude Code, Codex and OpenCode write, and the PRs you merge.",
   "bin": {
     "trishul": "bin/trishul.js"
   },
   "files": [
     "bin/",
+    "checksums.json",
     "README.md"
   ],
   "keywords": [
@@ -28,27 +29,15 @@
     "type": "git",
     "url": "git+https://github.com/Armur-Ai/Trishul.git"
   },
-  "homepage": "https://trishul.dev",
+  "homepage": "https://github.com/Armur-Ai/Trishul#readme",
   "bugs": {
     "url": "https://github.com/Armur-Ai/Trishul/issues"
   },
   "engines": {
     "node": ">=16"
   },
-  "os": [
-    "darwin",
-    "linux",
-    "win32"
-  ],
-  "cpu": [
-    "x64",
-    "arm64"
-  ],
-  "optionalDependencies": {
-    "trishul-cli-darwin-arm64": "0.0.0-placeholder",
-    "trishul-cli-darwin-x64": "0.0.0-placeholder",
-    "trishul-cli-linux-x64": "0.0.0-placeholder",
-    "trishul-cli-linux-arm64": "0.0.0-placeholder",
-    "trishul-cli-win32-x64": "0.0.0-placeholder"
+  "mcpName": "io.github.armur-ai/trishul",
+  "publishConfig": {
+    "access": "public"
   }
 }

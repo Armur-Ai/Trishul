@@ -1,21 +1,18 @@
 #!/usr/bin/env node
 "use strict";
 
-// trishul-cli launcher.
+// @armurai/trishul launcher.
 //
-// Normal path: the matching platform package (an optionalDependency such as
-// `trishul-cli-darwin-arm64`) was installed by npm because its `os`/`cpu`
-// fields matched this machine. We resolve its bundled binary and exec it.
-// No download, no postinstall.
+// One small npm package, no install scripts. On first run it downloads the
+// Trishul binary for this machine from the matching GitHub release, verifies
+// its SHA-256 against checksums.json (written into this package at publish
+// time from the release's checksums.txt), extracts it into
+// ~/.cache/trishul/<version>/ and runs it. Later runs use the cached binary.
 //
-// Fallback path (only if no platform package resolved — e.g. the install ran
-// with --no-optional, or on an unusual registry mirror): download the matching
-// archive from the GitHub release, verify its SHA-256 against the release's
-// `checksums.txt`, then extract and run. This path FAILS CLOSED: any download
-// error or checksum mismatch exits non-zero with a clear message and never
-// runs an unverified binary.
+// It FAILS CLOSED: a download error, a missing checksum or a mismatch exits
+// non-zero with a clear message and never runs an unverified binary.
 //
-// Pure Node stdlib only — no runtime dependencies.
+// Pure Node stdlib only, no runtime dependencies.
 
 const fs = require("fs");
 const os = require("os");
@@ -29,15 +26,6 @@ const REPO = "Armur-Ai/Trishul";
 const pkg = require("../package.json");
 const VERSION = pkg.version;
 
-// key -> npm platform package name
-const PLATFORM_PACKAGES = {
-  "darwin arm64": "trishul-cli-darwin-arm64",
-  "darwin x64": "trishul-cli-darwin-x64",
-  "linux x64": "trishul-cli-linux-x64",
-  "linux arm64": "trishul-cli-linux-arm64",
-  "win32 x64": "trishul-cli-win32-x64",
-};
-
 // key -> goreleaser archive descriptor (os/arch/ext as produced by .goreleaser.yml)
 const RELEASE_TARGETS = {
   "darwin arm64": { os: "darwin", arch: "arm64", ext: "tar.gz" },
@@ -45,20 +33,21 @@ const RELEASE_TARGETS = {
   "linux x64": { os: "linux", arch: "amd64", ext: "tar.gz" },
   "linux arm64": { os: "linux", arch: "arm64", ext: "tar.gz" },
   "win32 x64": { os: "windows", arch: "amd64", ext: "zip" },
+  "win32 arm64": { os: "windows", arch: "arm64", ext: "zip" },
 };
 
 const KEY = `${process.platform} ${process.arch}`;
 const BIN_NAME = process.platform === "win32" ? "trishul.exe" : "trishul";
 
 function fail(msg) {
-  console.error(`trishul-cli: ${msg}`);
+  console.error(`trishul: ${msg}`);
   process.exit(1);
 }
 
 function unsupported() {
   fail(
     `unsupported platform ${process.platform}/${process.arch}.\n` +
-      `Supported: ${Object.keys(PLATFORM_PACKAGES).join(", ")}.\n` +
+      `Supported: ${Object.keys(RELEASE_TARGETS).join(", ")}.\n` +
       `Install manually from https://github.com/${REPO}/releases`
   );
 }
@@ -78,26 +67,13 @@ function run(binPath) {
   process.exit(res.status == null ? 1 : res.status);
 }
 
-// 1) Normal path: resolve the platform package's bundled binary.
-function resolvePlatformBinary() {
-  const platformPkg = PLATFORM_PACKAGES[KEY];
-  if (!platformPkg) return null;
-  try {
-    // require.resolve returns the absolute path to the file if it exists on
-    // the resolution paths, even though it is not a JS module.
-    return require.resolve(`${platformPkg}/bin/${BIN_NAME}`);
-  } catch (_) {
-    return null;
-  }
-}
-
-// --- Fallback: download + verify + extract ------------------------------
+// --- Download + verify + extract -----------------------------------------
 
 function httpGet(url, redirects = 0) {
   return new Promise((resolve, reject) => {
     if (redirects > 10) return reject(new Error("too many redirects"));
     https
-      .get(url, { headers: { "User-Agent": "trishul-cli-launcher" } }, (res) => {
+      .get(url, { headers: { "User-Agent": "trishul-npm-launcher" } }, (res) => {
         const code = res.statusCode || 0;
         if (code >= 300 && code < 400 && res.headers.location) {
           res.resume();
@@ -121,16 +97,6 @@ function httpGet(url, redirects = 0) {
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
-}
-
-// Parse `checksums.txt` ("<sha256>  <filename>" per line) into a map.
-function parseChecksums(text) {
-  const map = Object.create(null);
-  for (const line of text.split(/\r?\n/)) {
-    const m = line.trim().match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/);
-    if (m) map[m[2].trim()] = m[1].toLowerCase();
-  }
-  return map;
 }
 
 // Minimal tar (ustar) reader over a gunzipped buffer; returns the target file.
@@ -197,7 +163,7 @@ function extractFromZip(buf, targetName) {
 
 function cacheDir() {
   const base = os.homedir() || os.tmpdir();
-  return path.join(base, ".cache", "trishul-cli", VERSION);
+  return path.join(base, ".cache", "trishul", VERSION);
 }
 
 async function downloadVerifyExtract() {
@@ -212,17 +178,20 @@ async function downloadVerifyExtract() {
   const archive = `trishul_${VERSION}_${target.os}_${target.arch}.${target.ext}`;
   const baseURL = `https://github.com/${REPO}/releases/download/${tag}`;
 
-  console.error(
-    `trishul-cli: no prebuilt platform package found; ` +
-      `fetching verified binary for ${process.platform}/${process.arch} from the ${tag} release...`
-  );
-
-  let archiveBuf, checksumsText;
+  // The expected hash ships inside this npm package, so a tampered release
+  // asset cannot also supply its own matching checksum.
+  let checksums;
   try {
-    [archiveBuf, checksumsText] = await Promise.all([
-      httpGet(`${baseURL}/${archive}`),
-      httpGet(`${baseURL}/checksums.txt`).then((b) => b.toString("utf8")),
-    ]);
+    checksums = require("../checksums.json");
+  } catch (_) {
+    fail("checksums.json is missing from this package; refusing to download an unverified binary.");
+  }
+
+  console.error(`trishul: first run, fetching the verified ${tag} binary for ${process.platform}/${process.arch}...`);
+
+  let archiveBuf;
+  try {
+    archiveBuf = await httpGet(`${baseURL}/${archive}`);
   } catch (err) {
     fail(
       `download failed: ${err.message}\n` +
@@ -230,11 +199,10 @@ async function downloadVerifyExtract() {
     );
   }
 
-  const checksums = parseChecksums(checksumsText);
   const expected = checksums[archive];
   if (!expected) {
     fail(
-      `checksums.txt has no entry for ${archive}; refusing to run an unverified binary.`
+      `checksums.json has no entry for ${archive}; refusing to run an unverified binary.`
     );
   }
   const actual = sha256(archiveBuf);
@@ -266,13 +234,7 @@ async function downloadVerifyExtract() {
 }
 
 async function main() {
-  if (!PLATFORM_PACKAGES[KEY]) unsupported();
-
-  const resolved = resolvePlatformBinary();
-  if (resolved) {
-    run(resolved);
-    return;
-  }
+  if (!RELEASE_TARGETS[KEY]) unsupported();
   const fetched = await downloadVerifyExtract();
   run(fetched);
 }
