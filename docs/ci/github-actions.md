@@ -5,7 +5,7 @@ The Trishul Action runs `trishul-ci`, a hermetic build of Trishul's built-in ana
 ## Quick setup
 
 ```bash
-trishul init github --pr     # writes .github/workflows/trishul.yml and opens a PR
+trishul init github --pr     # writes trishul.yml + trishul-comment.yml and opens a PR
 ```
 
 or add it by hand:
@@ -29,6 +29,44 @@ jobs:
 ```
 
 A typical scan takes a few seconds.
+
+## Pull requests from forks (open-source repos)
+
+GitHub gives `pull_request` runs from forks a **read-only** token, so the scan can't comment or upload SARIF there. Trishul handles this in two parts:
+
+1. The scan always writes its report to the run's **job summary** (visible on the PR's *Checks* tab), and for fork PRs saves the comment as a short-lived artifact.
+2. A companion workflow runs in your repo's own context after the scan and posts the comment with a write token:
+
+```yaml
+# .github/workflows/trishul-comment.yml
+name: Trishul comment
+on:
+  workflow_run:
+    workflows: [Trishul]
+    types: [completed]
+permissions:
+  actions: read
+  pull-requests: write
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Armur-Ai/Trishul/comment@v0.2.0
+```
+
+The companion workflow never checks out or runs code from the PR. It treats the artifact as untrusted text: it looks up the PR number through the GitHub API (matching the run's head SHA), requires the Trishul marker, and caps the comment's size. Don't swap this for `pull_request_target` + checking out the PR head. That combination is the classic way to leak a write token to a contributor.
+
+## Limitations
+
+- **One workflow per repository.** Nothing turns it on for every repo at once on a personal account. Run `trishul init github --pr` in each repo, or loop over `gh repo list`. On a GitHub organization with a paid plan, a repository ruleset can *require* the workflow org-wide.
+- **First-time contributors:** GitHub holds workflow runs on PRs from first-time contributors until a maintainer clicks *Approve and run*, depending on your repo's Actions settings.
+- **Security tab on private repos** needs GitHub Code Security. The PR comment and job summary work without it. Public repos get code scanning free.
+- **Built-in analyzers only.** `trishul-ci` is hermetic: it runs Trishul's own analyzers (secrets, AI-agent supply-chain, Vibe Top 10, exploitability) and warns about, but skips, optional external scanners that aren't installed on the runner.
+- **Non-blocking by default.** Set `fail-on: high` and make the *Trishul* check required in branch protection to block merges.
+- Private repos use your Actions minutes; public repos run free.
 
 ## Inputs
 

@@ -7,11 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+First tagged release of the 0.2.0 line (the section below dated 2026-11-23 was never tagged; it ships here).
+
+### Agents: Codex and OpenCode
+- **`trishul init codex`**: installs the real-time guard into Codex (`~/.codex/hooks.json`: `PostToolUse` on `apply_patch|Edit|Write`, `PreToolUse` on `Bash`, `Stop`) and registers the MCP server in `~/.codex/config.toml`.
+- **`trishul hook codex`**: Codex hook handler. Parses `apply_patch` envelopes, scans every added or updated file, and reverses the patch hunks to report only issues the patch introduced. Codex's `Stop` gets a JSON `systemMessage`.
+- **`trishul init opencode`**: installs an OpenCode plugin (`tool.execute.after` on write/edit/multiedit/patch appends new issues to the tool result; `tool.execute.before` on bash flags or blocks dangerous commands) and registers the MCP server.
+- **`trishul mcp setup codex|opencode`**.
+- The guard's feedback now says the edit *was saved* and asks for a follow-up fix (agents were reading "blocked" as "not written").
+
+### GitHub Action
+- **PRs from forks get the comment too**: the scan writes a job summary and saves the comment as an artifact; the new `Armur-Ai/Trishul/comment` action (in a `workflow_run` workflow) posts it without checking out PR code. `trishul init github` writes both workflows.
+- Release archives now include **`trishul-ci`**, so `uses: Armur-Ai/Trishul@v0.2.0` downloads a sha256-verified binary instead of needing Go.
+
+### Install & release
+- `scripts/install.sh` installs both `trishul` and `trishul-ci`, with exact-name checksum matching.
+- Release workflow: GHCR login, QEMU/Buildx, syft and cosign are now set up, and keyless signing has its `id-token` permission.
+- `trishul serve` / auto-start look for `trishul-server` (the released name), falling back to `armur-server`.
+
 ### Local-first architecture
 - **Trishul is local-first — your code never leaves your environment.** Scans run on your machine, in your CI (the GitHub Action), your editor or your agent; our servers never receive source.
 - The hosted **GitHub App is deprecated/frozen** (`cmd/trishul-app`): no new features, and it is **removed from the default release archives**. The binary still builds for tests. Use the GitHub Action instead.
 
-## [0.2.0] - 2026-11-23
+## 0.2.0 — earlier changes (developed November 2026, first released in 0.2.0 above)
 
 ### Precision & findings quality (Phase P)
 - New **v2 finding model** (numeric confidence + bands, located evidence steps, remediation with optional patch), **message-independent fingerprints**, and **rename-aware baseline diffing** so renames and reworded messages don't show as new.

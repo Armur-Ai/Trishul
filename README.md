@@ -293,30 +293,25 @@ Already have findings you accept? Run `trishul-ci --write-baseline` and commit `
 
 ### Install
 
-> One static binary, no Redis, no Docker required. Published packages land with the **v0.2.0** release (in progress); until it's tagged, use **From source** below.
+> One static binary, no Redis, no Docker required.
 
 ```bash
-# Homebrew (macOS / Linux)
-brew install armur-ai/tap/trishul
+# install script: trishul + trishul-ci, sha256-verified, into ~/.local/bin (no sudo)
+curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$HOME/.local/bin" sh
 
-# npm / npx
-npx trishul-cli scan .
-
-# pipx / uvx
-pipx run trishul-cli scan .
-uvx  trishul-cli scan .
-
-# Docker (multi-arch, distroless)
-docker run --rm -v "$PWD:/src" ghcr.io/armur-ai/trishul scan /src
-
-# install script → ~/.local/bin (no sudo)
-curl -fsSL https://armur.ai/trishul/install.sh | sh
-
-# Go
-go install github.com/Armur-Ai/Trishul/cli@latest
+# or download an archive from https://github.com/Armur-Ai/Trishul/releases
+# Docker (multi-arch): docker run --rm -v "$PWD:/src" ghcr.io/armur-ai/trishul ...
 ```
 
-Then: `trishul scan .` in any repo, or just `trishul` for a quick graded report.
+Then:
+
+```bash
+trishul init claude      # or: trishul init codex / trishul init opencode  (see docs/agents.md)
+trishul-ci .             # scan the current repo, no server needed
+trishul init github --pr # add the PR gate to this repo
+```
+
+> `go install github.com/Armur-Ai/Trishul/cli@latest` does not work (the CLI module uses a local `replace`); use the installer or build from source.
 
 #### From source (works today)
 
@@ -432,9 +427,10 @@ Trishul is honest about what works. If something here does not work as written, 
 | **AI Agent Supply-Chain Security** — 6 component analyzers + cross-file correlation | **Working as built-in analyzers** in the engine; run on repository scans and the in-process engine (MCP). Covered by component and end-to-end tests. |
 | In-process scan engine (`engine.ScanLocal`, no server/Redis) | **Working** — used by the MCP tool; CLI `scan .` wiring is a follow-up |
 | Scanning a local directory from the CLI | **Not yet.** Scan a repository URL or a file. |
-| Published packages (Homebrew, npm, install script) | **Not yet.** Build from source. |
-| PR gate: `trishul-ci`, GitHub Action, GitHub App | **Working.** Diff-aware (only new findings), baseline file, SARIF, one comment edited in place, check-run annotations. Pre-commit hook: not yet. |
-| MCP server for Claude Code, Cursor and Windsurf | Implemented in `internal/mcp`, not yet wired to the CLI |
+| Published packages | **Release archives + install script + GHCR image** from v0.2.0. Homebrew / npm / PyPI: not yet. |
+| Real-time agent guard: Claude Code, Codex, OpenCode | **Working** — `trishul init claude` / `codex` / `opencode`; scans each edit, feeds new issues back to the agent. See [docs/agents.md](docs/agents.md). |
+| PR gate: `trishul-ci`, GitHub Action (incl. PRs from forks) | **Working.** Diff-aware (only new findings), baseline file, SARIF, one comment edited in place, check-run annotations. Pre-commit hook: not yet. |
+| MCP server for Claude Code, Codex, OpenCode, Cursor, Windsurf | **Working** — `trishul mcp`; one-line setup with `trishul mcp setup <client>` |
 | AI explanations and fixes, PR review | Implemented as packages, not yet wired to the CLI |
 | Sandboxed DAST, exploit simulation, attack paths | Implemented as packages, not yet wired. Returning as verification of static findings. |
 
