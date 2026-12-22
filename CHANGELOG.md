@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- npm: `@armurai/trishul` now installs `trishul-ci` as well as `trishul`, using the same verified first-run download.
+
 ## [0.2.2] - 2026-12-22
 
 ### Changed
