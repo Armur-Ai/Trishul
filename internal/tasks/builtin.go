@@ -5,12 +5,25 @@ import (
 	utils "github.com/Armur-Ai/Trishul/pkg"
 )
 
-// externalTools lists runners in the simple-scan set that shell out to a
-// third-party binary (and, for semgrep --config=auto, the network). The
-// built-in scan skips them so it is fast, hermetic and safe to run on
-// untrusted pull-request content.
-var externalTools = map[string]bool{
-	"semgrep": true,
+// builtinTools is the allowlist of runners the built-in scan may run: Trishul's
+// own in-process analyzers. Everything else in the simple-scan set shells out
+// to a third-party binary (semgrep, shellcheck, tflint, ansible-lint, …) and is
+// skipped, so the scan stays fast, hermetic and safe on untrusted pull-request
+// content (some of those tools load plugins or config from the scanned repo).
+// It is an allowlist so that a newly added external runner is excluded by
+// default.
+var builtinTools = map[string]bool{
+	"supabase-rls":          true,
+	"client-secrets":        true,
+	"exploitability":        true,
+	"agent-security":        true,
+	"placeholder-security":  true,
+	"abuse-controls":        true,
+	"webhook-verification":  true,
+	"llm-integration":       true,
+	"route-authorization":   true,
+	"dependency-provenance": true,
+	"firebase-rules":        true,
 }
 
 // RunBuiltinScan runs only Trishul's built-in, dependency-free analyzers
@@ -32,7 +45,7 @@ func RunBuiltinScan(dirPath string) (map[string]interface{}, []ScanError, error)
 	var runners []func() toolResult
 	for i, run := range all {
 		name := names[i]
-		if externalTools[name] {
+		if !builtinTools[name] {
 			continue
 		}
 		if cfg != nil && !cfg.IsToolEnabled(name) {

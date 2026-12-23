@@ -13,7 +13,7 @@ import (
 
 // actionVersion is the Trishul Action release new workflows are pinned to.
 // Bump on each release.
-const actionVersion = "v0.2.0"
+const actionVersion = "v0.2.2"
 
 const workflowPath = ".github/workflows/trishul.yml"
 
