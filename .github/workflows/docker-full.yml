@@ -1,0 +1,108 @@
+name: Docker (trishul-full)
+
+# Publishes ghcr.io/armur-ai/trishul-full: Trishul plus every optional
+# third-party scanner, for `docker run --rm -v "$PWD:/src" ghcr.io/armur-ai/trishul-full`.
+# Built natively on amd64 and arm64 runners, then joined into one multi-arch tag.
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - Dockerfile.full
+      - scripts/docker/**
+      - .github/workflows/docker-full.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to build (e.g. v0.2.3)"
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/armur-ai/trishul-full
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # On pull requests: build for amd64 without pushing, and check it scans.
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.full
+          load: true
+          tags: trishul-full:test
+          build-args: VERSION=pr-test
+          cache-from: type=gha,scope=full-amd64
+      - name: Smoke test
+        run: |
+          set -x
+          docker run --rm trishul-full:test -version
+          docker run --rm --entrypoint trishul trishul-full:test tools list | tee tools.txt
+          test "$(grep -c '✗' tools.txt)" -le 2   # all but kics and cargo-audit
+          mkdir -p sample
+          printf 'import subprocess,sys\nsubprocess.call(sys.argv[1], shell=True)\n' > sample/a.py
+          docker run --rm -v "$PWD/sample:/src" trishul-full:test --min-severity low . | tee out.txt
+          grep -q 'shell=True' out.txt   # a Bandit finding: third-party results reach the report
+
+  build:
+    if: github.event_name != 'pull_request'
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.full
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}-${{ matrix.arch }}
+          build-args: VERSION=${{ env.TAG }}
+          cache-from: type=gha,scope=full-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=full-${{ matrix.arch }}
+
+  manifest:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Join architectures under the version and latest tags
+        run: |
+          for t in "$TAG" latest; do
+            docker buildx imagetools create -t "$IMAGE:$t" "$IMAGE:$TAG-amd64" "$IMAGE:$TAG-arm64"
+          done
+      - name: Smoke test
+        run: |
+          docker run --rm "$IMAGE:$TAG" -version
+          docker run --rm --entrypoint trishul "$IMAGE:$TAG" tools list

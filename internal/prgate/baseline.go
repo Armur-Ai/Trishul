@@ -85,6 +85,11 @@ func (b *Baseline) Apply(fs []Finding) []Finding {
 // ScanGitRef scans repoDir as of ref using a temporary detached git worktree,
 // leaving the caller's checkout untouched.
 func ScanGitRef(repoDir, ref string) (*Scan, error) {
+	return ScanGitRefWith(repoDir, ref, ScanOptions{})
+}
+
+// ScanGitRefWith is ScanGitRef with options.
+func ScanGitRefWith(repoDir, ref string, opts ScanOptions) (*Scan, error) {
 	tmp, err := os.MkdirTemp("", "trishul-base-*")
 	if err != nil {
 		return nil, err
@@ -95,7 +100,7 @@ func ScanGitRef(repoDir, ref string) (*Scan, error) {
 		return nil, fmt.Errorf("check out base %q: %v: %s (does the checkout have history? use fetch-depth: 0)", ref, err, out)
 	}
 	defer func() { _, _ = git(repoDir, "worktree", "remove", "--force", wt) }()
-	return ScanDir(wt)
+	return ScanDirWith(wt, opts)
 }
 
 // MergeBase returns the merge base of two refs, falling back to base itself.

@@ -31,6 +31,10 @@ export const faqs = [
     a: "Built-in rules cover JavaScript and TypeScript (Node, Express, Next.js), Python (Django, Flask, FastAPI), Go, Java (Spring), C# (ASP.NET), Ruby (Rails) and PHP (Laravel), plus Terraform, Dockerfiles, GitHub Actions workflows, Supabase and Firebase rules. The full pipeline adds external scanners such as Semgrep, OSV-Scanner, Trivy and Gitleaks.",
   },
   {
+    q: "Do I need to install Semgrep, Trivy or other scanners?",
+    a: "No. Trishul's built-in analyzers need nothing else, and they are all the agent guard and the GitHub Action use. For extra coverage on your own code, run trishul tools install to add 37 open-source scanners, then trishul-ci --all-tools, or use the ghcr.io/armur-ai/trishul-full Docker image, which has 35 of them preinstalled.",
+  },
+  {
     q: "Can Trishul review pull requests from forks?",
     a: "Yes. The GitHub Action writes a job summary on every PR and, for fork PRs, a companion workflow posts the comment from your repository's own context without running the contributor's code.",
   },
