@@ -45,6 +45,7 @@ func run(args []string) int {
 		minSev        = fs.String("min-severity", "medium", "only report findings at or above this severity")
 		linkBase      = fs.String("link-base", "", "prefix for file links in markdown, e.g. https://github.com/o/r/blob/<sha>/")
 		includeTests  = fs.Bool("include-tests", false, "also report findings in test/fixture code (secrets and agent-security findings are always reported)")
+		allTools      = fs.Bool("all-tools", false, "also run third-party scanners installed on this machine (Semgrep, gosec, Bandit, Trivy, …; see `trishul tools install`). Only for code you trust: never on untrusted pull requests")
 		verbose       = fs.Bool("verbose", false, "show analyzer progress logs")
 		showVersion   = fs.Bool("version", false, "print version and exit")
 	)
@@ -62,7 +63,12 @@ func run(args []string) int {
 	common.Version = version
 	if !*verbose && os.Getenv("LOG_LEVEL") == "" {
 		zerolog.SetGlobalLevel(zerolog.WarnLevel)
+		if *allTools {
+			// Missing optional tools are summarized once below instead.
+			zerolog.SetGlobalLevel(zerolog.ErrorLevel)
+		}
 	}
+	scanOpts := prgate.ScanOptions{InstalledTools: *allTools}
 	for name, v := range map[string]string{"fail-on": *failOn, "min-severity": *minSev} {
 		if v != "" && !prgate.ValidSeverity(v) {
 			_, _ = fmt.Fprintf(os.Stderr, "trishul-ci: invalid --%s %q (want critical|high|medium|low|info)\n", name, v)
@@ -77,7 +83,7 @@ func run(args []string) int {
 	dir, _ = filepath.Abs(dir)
 	start := time.Now()
 
-	head, err := prgate.ScanDir(dir)
+	head, err := prgate.ScanDirWith(dir, scanOpts)
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "trishul-ci: scan failed: %v\n", err)
 		return 2
@@ -112,8 +118,19 @@ func run(args []string) int {
 	current := bl.Apply(headFindings)
 
 	rep := &prgate.Report{Mode: "full", Total: len(headFindings), FailOn: *failOn, LinkBase: *linkBase}
+	var notInstalled []string
 	for _, e := range head.Errors {
+		if strings.Contains(e.Message, "tool not installed") {
+			notInstalled = append(notInstalled, e.Tool)
+			continue
+		}
 		rep.ScanErrors = append(rep.ScanErrors, e.Tool+": "+e.Message)
+	}
+	if len(notInstalled) > 0 && *verbose {
+		_, _ = fmt.Fprintf(os.Stderr, "skipped (not installed): %s\n", strings.Join(notInstalled, ", "))
+	}
+	if len(notInstalled) > 0 {
+		_, _ = fmt.Fprintf(os.Stderr, "Skipped %d optional scanner(s) that aren't installed; run `trishul tools install` to add them.\n", len(notInstalled))
 	}
 	if *base != "" {
 		ref := prgate.MergeBase(dir, *base, "HEAD")
@@ -126,7 +143,7 @@ func run(args []string) int {
 			}
 			current = bl.Apply(headFindings)
 		}
-		baseScan, err := prgate.ScanGitRef(dir, ref)
+		baseScan, err := prgate.ScanGitRefWith(dir, ref, scanOpts)
 		if err != nil {
 			_, _ = fmt.Fprintf(os.Stderr, "trishul-ci: %v\n", err)
 			return 2

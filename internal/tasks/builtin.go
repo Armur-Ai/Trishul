@@ -36,7 +36,25 @@ var builtinTools = map[string]bool{
 // heads (GitHub App, fork PRs), where a config-declared plugin would be
 // arbitrary code execution.
 func RunBuiltinScan(dirPath string) (map[string]interface{}, []ScanError, error) {
-	all, names := buildSimpleScanRunnersNamed(dirPath, "")
+	return runLocalScan(dirPath, false)
+}
+
+// RunScanWithInstalledTools runs the built-in analyzers plus every third-party
+// scanner (Semgrep, gosec, Bandit, Trivy, …) that is installed on this machine,
+// for the repository's detected language. Missing tools are reported as
+// ScanErrors wrapping "tool not installed". It runs external programs over the
+// directory, some of which read config or plugins from it, so use it only on
+// code you trust; never on untrusted pull requests.
+func RunScanWithInstalledTools(dirPath string) (map[string]interface{}, []ScanError, error) {
+	return runLocalScan(dirPath, true)
+}
+
+func runLocalScan(dirPath string, external bool) (map[string]interface{}, []ScanError, error) {
+	language := ""
+	if external {
+		language = utils.DetectRepoLanguage(dirPath)
+	}
+	all, names := buildSimpleScanRunnersNamed(dirPath, language)
 	var cfg *config.ArmurConfig
 	if c, err := config.LoadProjectConfig(dirPath); err == nil {
 		cfg = c
@@ -45,7 +63,7 @@ func RunBuiltinScan(dirPath string) (map[string]interface{}, []ScanError, error)
 	var runners []func() toolResult
 	for i, run := range all {
 		name := names[i]
-		if !builtinTools[name] {
+		if !external && !builtinTools[name] {
 			continue
 		}
 		if cfg != nil && !cfg.IsToolEnabled(name) {

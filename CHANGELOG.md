@@ -10,8 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `trishul-ci` (and the GitHub Action) tried to run external tools (detect-secrets, bearer, ansible-lint, secretlint, shellcheck, tflint, gixy) and printed "tool not installed" warnings on every scan. The built-in scan now runs only Trishul's own analyzers, using an allowlist so new external runners are excluded by default. It never meant to run them: some of those tools load plugins or config from the scanned repository, which isn't safe on untrusted pull requests.
 - `trishul init github` now pins the Action to v0.2.2, matching `server.json`.
+- Findings from third-party scanners were silently dropped when the scan ran in-process (they only reached reports through the server). They now appear, with repo-relative paths.
 
 ### Added
+- `trishul tools install` / `trishul tools list`: install the 37 optional third-party scanners (Semgrep, Trivy, gosec, Bandit, Checkov, …) with the package managers already on the machine (brew, pipx/pip, go, npm, gem, cargo); tools whose package manager is missing are listed with the command to run.
+- `trishul-ci --all-tools`: also run every installed third-party scanner and merge its findings with Trishul's own. For trusted code only; the Action and agent guard never use it.
+- `ghcr.io/armur-ai/trishul-full`: a Docker image with Trishul and 35 of those scanners preinstalled (all but KICS and cargo-audit) (`docker run --rm -v "$PWD:/src" ghcr.io/armur-ai/trishul-full`), published for amd64 and arm64 on every release.
 - Website at https://armur-ai.github.io/Trishul/ with setup guides for Claude Code, Codex, OpenCode, GitHub, GitLab, CircleCI and Jenkins, plus an FAQ. Deployed to GitHub Pages from `docs-site/`.
 - npm: `@armurai/trishul` now installs `trishul-ci` as well as `trishul`, using the same verified first-run download.
 

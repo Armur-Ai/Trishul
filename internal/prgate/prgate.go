@@ -10,7 +10,9 @@ package prgate
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -56,14 +58,31 @@ func ValidSeverity(s string) bool {
 // ScanDir runs the built-in analyzers over dir. It never executes repository
 // content, so it is safe on untrusted pull-request heads.
 func ScanDir(dir string) (*Scan, error) {
+	return ScanDirWith(dir, ScanOptions{})
+}
+
+// ScanOptions selects what a scan runs.
+type ScanOptions struct {
+	// InstalledTools also runs third-party scanners installed on this machine.
+	// Only for trusted code: never enable it on untrusted pull requests.
+	InstalledTools bool
+}
+
+// ScanDirWith is ScanDir with options.
+func ScanDirWith(dir string, opts ScanOptions) (*Scan, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
 	}
-	results, scanErrs, err := tasks.RunBuiltinScan(abs)
+	scan := tasks.RunBuiltinScan
+	if opts.InstalledTools {
+		scan = tasks.RunScanWithInstalledTools
+	}
+	results, scanErrs, err := scan(abs)
 	if err != nil {
 		return nil, err
 	}
+	results = jsonRoundTrip(results)
 	log := sarif.FromScanResults(results, "")
 	normalizeSARIF(log, abs)
 	AttachFixes(log, abs)
@@ -85,6 +104,13 @@ func normalizeSARIF(log *sarif.Log, root string) {
 				u := &r.Locations[li].PhysicalLocation.ArtifactLocation.URI
 				*u = strings.TrimPrefix(filepath.ToSlash(*u), prefix)
 				*u = strings.TrimPrefix(*u, "./")
+				// Some third-party scanners report paths relative to the
+				// root with a leading slash ("/run.sh").
+				if strings.HasPrefix(*u, "/") {
+					if _, err := os.Stat(filepath.Join(root, *u)); err == nil {
+						*u = strings.TrimPrefix(*u, "/")
+					}
+				}
 				if li == 0 {
 					path = *u
 				}
@@ -270,4 +296,20 @@ func Summary(fs []Finding) string {
 		}
 	}
 	return strings.Join(parts, ", ")
+}
+
+// jsonRoundTrip normalizes in-process scan results to the generic JSON shapes
+// ([]interface{}, map[string]interface{}) that the SARIF converter expects, as
+// results read back from the server already are. Without it, categories built
+// with concrete slice types (e.g. third-party scanner output) are dropped.
+func jsonRoundTrip(in map[string]interface{}) map[string]interface{} {
+	b, err := json.Marshal(in)
+	if err != nil {
+		return in
+	}
+	var out map[string]interface{}
+	if err := json.Unmarshal(b, &out); err != nil {
+		return in
+	}
+	return out
 }

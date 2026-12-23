@@ -151,7 +151,7 @@ var doctorCmd = &cobra.Command{
 		fmt.Println(strings.Repeat("─", 50))
 
 		if missing > 0 {
-			color.Yellow("%d tool(s) missing. Install them for full scanning coverage.", missing)
+			color.Yellow("%d tool(s) missing. Run `trishul tools install` to add them.", missing)
 			exitCode = 1
 		}
 		fmt.Printf("%d / %d tools available.\n", found, len(bundledTools))

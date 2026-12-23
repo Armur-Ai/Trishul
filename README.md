@@ -113,11 +113,26 @@ This opens a PR that adds the Trishul Action. Once it's merged, each PR gets one
 </details>
 
 <details>
-<summary><b>📁 Just scan a folder</b></summary>
+<summary><b>📁 Just scan a folder</b> (optionally with Semgrep, Trivy, gosec, Bandit and 33 more)</summary>
 
 ```bash
-trishul-ci .
+trishul-ci .                    # Trishul's built-in analyzers: nothing else needed
 ```
+
+Want the big open-source scanners too? Install them once, then add `--all-tools`:
+
+```bash
+trishul tools install           # installs what it can with brew / pipx / go / npm / gem
+trishul-ci --all-tools .
+```
+
+Or skip installing anything and use the image that has them all:
+
+```bash
+docker run --rm -v "$PWD:/src" ghcr.io/armur-ai/trishul-full
+```
+
+The agent guard and PR check always use only the built-in analyzers, so they stay fast and safe on untrusted code.
 
 </details>
 
