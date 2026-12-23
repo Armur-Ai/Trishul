@@ -51,4 +51,4 @@ Binary wheels are published for:
 ## More info
 
 - [GitHub](https://github.com/Armur-Ai/trishul)
-- [Documentation](https://trishul.dev)
+- [Documentation](https://armur-ai.github.io/Trishul/)

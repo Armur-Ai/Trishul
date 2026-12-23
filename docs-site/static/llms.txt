@@ -1,0 +1,26 @@
+# Trishul
+
+> Trishul is a free, open-source (MIT) security scanner for AI-generated code. It plugs into Claude Code, OpenAI Codex and OpenCode to scan every file the agent writes and feed new vulnerabilities back so the agent fixes them in the same turn. It also reviews GitHub pull requests (including PRs from forks) and scans any folder for SAST issues, vulnerable dependencies, leaked secrets, insecure infrastructure-as-code, and AI agent / MCP supply-chain attacks. Runs locally; code never leaves the machine.
+
+Install: `curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$HOME/.local/bin" sh` or `npm install -g @armurai/trishul`.
+Connect: `trishul init claude && trishul mcp setup claude`, `trishul init codex`, `trishul init opencode`, or `trishul init github --pr`.
+Scan a folder: `trishul-ci .`
+
+## Docs
+
+- [Get started](https://armur-ai.github.io/Trishul/docs/): install and connect an agent in two minutes
+- [Claude Code](https://armur-ai.github.io/Trishul/docs/claude-code-security-scanner/): hooks, MCP tools, plugin
+- [OpenAI Codex](https://armur-ai.github.io/Trishul/docs/codex-security-scanner/): hooks and MCP
+- [OpenCode](https://armur-ai.github.io/Trishul/docs/opencode-security-scanner/): plugin and MCP
+- [GitHub pull requests](https://armur-ai.github.io/Trishul/docs/github-pull-request-security-scan/): the GitHub Action, fork PRs, SARIF
+- [GitLab, CircleCI, Jenkins](https://armur-ai.github.io/Trishul/docs/ci-security-scanning/)
+- [AI-generated code vulnerabilities (Vibe Top 10)](https://armur-ai.github.io/Trishul/docs/ai-generated-code-security/)
+- [AI agent and MCP security](https://armur-ai.github.io/Trishul/docs/mcp-security-scanner/)
+- [SAST, SCA, secrets and IaC](https://armur-ai.github.io/Trishul/docs/open-source-vulnerability-scanner/)
+- [FAQ](https://armur-ai.github.io/Trishul/docs/faq/)
+
+## Source
+
+- [GitHub repository](https://github.com/Armur-Ai/Trishul)
+- [Releases](https://github.com/Armur-Ai/Trishul/releases)
+- [npm package](https://www.npmjs.com/package/@armurai/trishul)

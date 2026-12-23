@@ -22,7 +22,7 @@ description = "trishul — Security Scanner for Vibe-Coded Software"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.8"
-authors = [{name = "Armur AI", email = "hello@trishul.dev"}]
+authors = [{name = "Armur AI"}]
 keywords = ["security", "sast", "sca", "secrets", "scanner", "vulnerability", "devsecops"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -38,7 +38,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://trishul.dev"
+Homepage = "https://armur-ai.github.io/Trishul/"
 Repository = "https://github.com/Armur-Ai/trishul"
 Issues = "https://github.com/Armur-Ai/trishul/issues"
 

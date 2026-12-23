@@ -8,13 +8,14 @@
 
 [![Release](https://img.shields.io/github/v/release/Armur-Ai/Trishul?color=f5a524&label=release)](https://github.com/Armur-Ai/Trishul/releases/latest)
 [![npm](https://img.shields.io/npm/v/@armurai/trishul?color=cb3837&logo=npm&label=npm)](https://www.npmjs.com/package/@armurai/trishul)
+[![Website](https://img.shields.io/badge/website-docs-f5a524)](https://armur-ai.github.io/Trishul/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22d3ee.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25+-2dd4bf?logo=go&logoColor=white)](https://golang.org)
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-f5a524)](#outputs)
 [![GitHub Stars](https://img.shields.io/github/stars/Armur-Ai/trishul?style=social)](https://github.com/Armur-Ai/trishul)
 [![Discord](https://img.shields.io/discord/1021371417134125106?label=Discord&logo=discord&color=5865F2)](https://discord.gg/PEycrqvd)
 
-**[🚀 Get started](#-get-started-in-2-minutes)** &bull; [Why](#why) &bull; [Architecture](#architecture) &bull; [Capabilities](#capabilities) &bull; [Agent security](#-ai-agent-supply-chain-security-the-flagship) &bull; [Status](#project-status) &bull; [Roadmap](#roadmap)
+**[🚀 Get started](#-get-started-in-2-minutes)** &bull; **[🌐 Website & docs](https://armur-ai.github.io/Trishul/)** &bull; [Why](#why) &bull; [Architecture](#architecture) &bull; [Capabilities](#capabilities) &bull; [Agent security](#-ai-agent-supply-chain-security-the-flagship) &bull; [Status](#project-status) &bull; [Roadmap](#roadmap)
 
 </div>
 
@@ -385,6 +386,7 @@ Against our own reference target, [`examples/vibe-coded-app`](examples/vibe-code
 
 ## Documentation
 
+- **[Website and docs](https://armur-ai.github.io/Trishul/)**: setup guides for [Claude Code](https://armur-ai.github.io/Trishul/docs/claude-code-security-scanner/), [Codex](https://armur-ai.github.io/Trishul/docs/codex-security-scanner/), [OpenCode](https://armur-ai.github.io/Trishul/docs/opencode-security-scanner/), [GitHub PRs](https://armur-ai.github.io/Trishul/docs/github-pull-request-security-scan/), [GitLab, CircleCI and Jenkins](https://armur-ai.github.io/Trishul/docs/ci-security-scanning/), and the [FAQ](https://armur-ai.github.io/Trishul/docs/faq/).
 - **[Vibe Top 10 detection reference](docs/vibe-top-10.md)** — every analyzer, its check IDs, and how it holds down false positives.
 - **[AI Agent Supply-Chain Security](docs/agent-security.md)** — the flagship: threat model, the seven components, and attack-chain correlation.
 - **[PR gate: GitHub Action](docs/ci/github-actions.md)** &bull; **[GitHub App](docs/github-app.md)**: new-issues-only checks on every PR.
@@ -592,6 +594,22 @@ Trishul stands on the work of the projects it runs:
 [Brakeman](https://github.com/presidentbeef/brakeman),
 [Slither](https://github.com/crytic/slither),
 and the [rest of the pipeline](#scanners). If Trishul finds something for you, one of them probably did the hard part. The AI-agent, client-secret and Supabase RLS analyzers are Trishul's own.
+
+## FAQ
+
+**Is Trishul free?** Yes. It's open source under the MIT license, free for personal and commercial use, GitHub Action included.
+
+**Does my code leave my machine?** No. Trishul runs locally or in your own CI, only reads files, never runs your code, and redacts any secrets it finds.
+
+**Which AI coding agents does it work with?** Claude Code, OpenAI Codex and OpenCode get the automatic scan-and-fix loop. Cursor, Windsurf, VS Code and any other MCP client can use the Trishul MCP server (`trishul mcp setup <client>`).
+
+**Which languages does it scan?** JavaScript/TypeScript (Node, Express, Next.js), Python (Django, Flask, FastAPI), Go, Java (Spring), C# (ASP.NET), Ruby (Rails) and PHP (Laravel), plus Terraform, Dockerfiles, GitHub Actions, Supabase and Firebase rules.
+
+**Can it review pull requests from forks?** Yes. The GitHub Action handles fork PRs safely, without running the contributor's code. See [docs/ci/github-actions.md](docs/ci/github-actions.md).
+
+**Does it work outside GitHub?** Yes: [GitLab CI, CircleCI and Jenkins](https://armur-ai.github.io/Trishul/docs/ci-security-scanning/) with `trishul-ci`.
+
+More answers: [FAQ](https://armur-ai.github.io/Trishul/docs/faq/).
 
 ## License
 

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://armur-ai.github.io/Trishul/sitemap.xml

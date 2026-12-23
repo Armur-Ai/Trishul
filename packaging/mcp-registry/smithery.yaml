@@ -15,10 +15,10 @@ description: >-
   Local-first security scanner (SAST, SCA, secrets, IaC, and AI-agent/MCP
   supply-chain checks) exposed as MCP tools. Everything runs on your machine;
   no code or findings leave your box.
-homepage: https://trishul.dev
+homepage: https://armur-ai.github.io/Trishul/
 repository: https://github.com/Armur-Ai/Trishul
 license: MIT
-icon: https://trishul.dev/favicon.ico
+icon: https://armur-ai.github.io/Trishul/img/logo.svg
 
 # How Smithery launches the server. Trishul must already be installed and on
 # PATH (`brew install armur-ai/tap/trishul`, `npx @armurai/trishul`, or

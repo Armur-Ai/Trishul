@@ -1,0 +1,82 @@
+---
+title: "Trishul FAQ"
+sidebar_label: "FAQ"
+description: "Answers to common questions about Trishul, the open-source security scanner for AI-generated code: cost, privacy, supported agents and languages, CI, false positives and more."
+keywords: [trishul faq, is trishul free, ai code security scanner questions, claude code security faq]
+---
+
+export const faqs = [
+  {
+    q: "What is Trishul?",
+    a: "Trishul is a free, open-source security scanner for code written by AI coding agents. It plugs into Claude Code, OpenAI Codex and OpenCode to check every file the agent writes, reviews GitHub pull requests, and scans any folder for vulnerabilities, leaked secrets, insecure infrastructure-as-code and AI agent supply-chain attacks.",
+  },
+  {
+    q: "Is Trishul free?",
+    a: "Yes. Trishul is open source under the MIT license and free for personal and commercial use, including the GitHub Action.",
+  },
+  {
+    q: "Does my code leave my machine?",
+    a: "No. Trishul runs locally or in your own CI. It only reads files, never executes your code, and never uploads source code or findings anywhere. Detected secrets are redacted in every report.",
+  },
+  {
+    q: "Which AI coding agents does Trishul support?",
+    a: "Claude Code (hooks, MCP server and plugin), OpenAI Codex (hooks and MCP server) and OpenCode (plugin and MCP server). Any other MCP-capable client, such as Cursor, Windsurf or VS Code, can use the Trishul MCP server with trishul mcp setup.",
+  },
+  {
+    q: "How does the agent fix issues automatically?",
+    a: "After each edit, Trishul's hook scans the changed file and compares it with the version before the edit. If the edit introduced a high or critical issue, the hook returns the finding to the agent as feedback, and the agent fixes it in the same turn.",
+  },
+  {
+    q: "Which languages does Trishul scan?",
+    a: "Built-in rules cover JavaScript and TypeScript (Node, Express, Next.js), Python (Django, Flask, FastAPI), Go, Java (Spring), C# (ASP.NET), Ruby (Rails) and PHP (Laravel), plus Terraform, Dockerfiles, GitHub Actions workflows, Supabase and Firebase rules. The full pipeline adds external scanners such as Semgrep, OSV-Scanner, Trivy and Gitleaks.",
+  },
+  {
+    q: "Can Trishul review pull requests from forks?",
+    a: "Yes. The GitHub Action writes a job summary on every PR and, for fork PRs, a companion workflow posts the comment from your repository's own context without running the contributor's code.",
+  },
+  {
+    q: "Will Trishul block my merges?",
+    a: "Not unless you ask it to. The GitHub Action is non-blocking by default. Set fail-on: high and make the check required in branch protection to block merges on new high or critical issues.",
+  },
+  {
+    q: "How do I handle false positives?",
+    a: "Add an inline comment such as trishul-ignore[RULE-ID]: reason, exclude a rule in .trishul.yml, or accept all current findings into a baseline with trishul-ci --write-baseline.",
+  },
+  {
+    q: "Does Trishul work in GitLab CI, CircleCI or Jenkins?",
+    a: "Yes. Install trishul-ci with the install script and run it with --base set to the target branch. It can write SARIF or JSON and fail the build with --fail-on high.",
+  },
+  {
+    q: "How is Trishul different from running Semgrep or a dependency scanner?",
+    a: "Trishul focuses on the mistakes AI tools make (the Vibe Top 10), checks whether a vulnerable dependency is actually exploitable in your configuration, detects AI agent supply-chain attacks such as poisoned CLAUDE.md files and risky MCP servers, and runs inside the coding agent so issues are fixed as they are written. It can also run Semgrep and other scanners and merge their results.",
+  },
+  {
+    q: "How do I install Trishul?",
+    a: "Run the one-line install script from the README on macOS or Linux, or npm install -g @armurai/trishul on any OS with Node 16 or later. Then run trishul init claude, trishul init codex or trishul init opencode.",
+  },
+];
+
+<head>
+  <script type="application/ld+json">
+    {JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    })}
+  </script>
+</head>
+
+# Trishul FAQ
+
+{faqs.map((f) => (
+  <div key={f.q}>
+    <h2>{f.q}</h2>
+    <p>{f.a}</p>
+  </div>
+))}
+
+Still stuck? [Get started](/docs/), read the [agent setup reference](/docs/reference/agents/), or ask on [Discord](https://discord.gg/PEycrqvd).
