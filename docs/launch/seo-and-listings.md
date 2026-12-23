@@ -10,23 +10,22 @@ What's done in the repo, and what needs a human (because it posts under your nam
   - `SoftwareApplication` structured data on every page, `FAQPage` structured data on the FAQ.
   - `sitemap.xml`, `robots.txt`, `llms.txt` (for AI search tools), 1280×640 social card.
   - Reference pages are synced from `docs/` at build time, so there's one source of truth.
-- **Repository:** description, 20 topics and the website as homepage.
+- **Repository:** description, 20 topics, the website as homepage, and the 1280×640 social preview image (`assets/social-preview.png`).
 - **README:** website badge and link, FAQ section, keyword-rich intro.
 - **Package metadata:** npm keywords/homepage, PyPI homepage, MCP registry `server.json`, Smithery, Homebrew homepage now point to the website (they pointed at trishul.dev, which is an unrelated business).
 - **Action:** Marketplace description rewritten for search ("Scan pull requests for vulnerabilities, leaked secrets and AI agent attacks…").
 
 ## Needs you (about 30 minutes total)
 
-1. **Social preview image** (2 min): GitHub → Trishul → Settings → General → Social preview → upload `assets/social-preview.png`. This is the card shown when the repo link is shared on X, LinkedIn, Slack and Discord. GitHub has no API for it.
-2. **Google Search Console** (5 min): add the property `https://armur-ai.github.io/Trishul/`, verify with the HTML-tag method (add the tag to `headTags` in `docs-site/docusaurus.config.js`), then submit `https://armur-ai.github.io/Trishul/sitemap.xml`. Do the same in Bing Webmaster Tools (it can import from Search Console).
-3. **GitHub Marketplace** (5 min): on the next release, tick "Publish this Action to the GitHub Marketplace" and pick the categories *Security* and *Code quality*. The listing ranks in GitHub search for "security scan".
-4. **MCP directories:** publish `server.json` to the official MCP Registry (`mcp-publisher publish`, signs in with GitHub), then list on Smithery (`packaging/mcp-registry/smithery.yaml`), Glama, PulseMCP and mcp.so.
-5. **Awesome lists:** open one PR each, with a one-line entry. Check each list's contributing rules first; some only accept tools with a minimum number of stars.
+1. **Google Search Console** (5 min): add the property `https://armur-ai.github.io/Trishul/`, verify with the HTML-tag method (add the tag to `headTags` in `docs-site/docusaurus.config.js`), then submit `https://armur-ai.github.io/Trishul/sitemap.xml`. Do the same in Bing Webmaster Tools (it can import from Search Console).
+2. **GitHub Marketplace** (5 min): on the next release, tick "Publish this Action to the GitHub Marketplace" and pick the categories *Security* and *Code quality*. The listing ranks in GitHub search for "security scan".
+3. **MCP directories:** publish `server.json` to the official MCP Registry (`mcp-publisher publish`, signs in with GitHub), then list on Smithery (`packaging/mcp-registry/smithery.yaml`), Glama, PulseMCP and mcp.so.
+4. **Awesome lists:** open one PR each, with a one-line entry. Check each list's contributing rules first; some only accept tools with a minimum number of stars.
    - `punkpeye/awesome-mcp-servers` (Security section): `Trishul - Local security scanner for AI-generated code: SAST, secrets, IaC and AI agent / MCP supply-chain checks, as MCP tools.`
    - `hesreallyhim/awesome-claude-code` (Hooks): `Trishul - Hooks that scan every file Claude Code writes and feed new vulnerabilities back so Claude fixes them in the same turn.`
    - `analysis-tools-dev/static-analysis` (multi-language / security)
    - `devsecops/awesome-devsecops`
-6. **Launch posts:** draft copy below. Post when you can answer comments for a few hours.
+5. **Launch posts:** draft copy below. Post when you can answer comments for a few hours.
 
 ## Post drafts
 
