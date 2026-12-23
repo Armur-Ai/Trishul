@@ -13,24 +13,33 @@
   ],
   "keywords": [
     "security",
+    "security-scanner",
+    "vulnerability-scanner",
+    "code-scanning",
     "sast",
     "sca",
-    "scanner",
-    "vulnerability",
+    "secret-scanning",
+    "iac",
+    "sarif",
     "devsecops",
-    "exploit",
-    "attack-path",
-    "vibecoding",
+    "claude-code",
+    "codex",
+    "opencode",
+    "mcp",
+    "mcp-server",
+    "ai-security",
     "ai-generated-code",
-    "code-review"
+    "vibe-coding",
+    "github-action",
+    "prompt-injection"
   ],
-  "author": "Armur AI <hello@trishul.dev>",
+  "author": "Armur AI (https://www.armur.ai)",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Armur-Ai/Trishul.git"
   },
-  "homepage": "https://github.com/Armur-Ai/Trishul#readme",
+  "homepage": "https://armur-ai.github.io/Trishul/",
   "bugs": {
     "url": "https://github.com/Armur-Ai/Trishul/issues"
   },

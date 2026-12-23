@@ -1,5 +1,5 @@
 name: 'Trishul PR Security Gate'
-description: 'Flags new security issues in each PR: AI agent supply-chain attacks, Vibe Top 10, leaked secrets. Low noise, non-blocking by default.'
+description: 'Scan pull requests for vulnerabilities, leaked secrets and AI agent attacks. Reports only what each PR adds. Fork-safe.'
 author: 'Armur AI'
 
 branding:

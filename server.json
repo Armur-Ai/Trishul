@@ -7,7 +7,7 @@
     "source": "github"
   },
   "version": "0.2.1",
-  "websiteUrl": "https://trishul.dev",
+  "websiteUrl": "https://armur-ai.github.io/Trishul/",
   "packages": [
     {
       "registryType": "npm",

@@ -1,27 +1,35 @@
-# Jenkins Integration
+# Jenkins: scan for security issues with Trishul
 
-> **Pre-release note.** No published binary or install script yet — build
-> Trishul from source (see the [Quick Start](../getting-started/quickstart.md)).
-> A scan targets a single file or a repository URL.
+`trishul-ci` is a single binary that scans a checkout. It needs no server or other tools and never runs your code. With `--base` set to the target branch it reports **only the issues the change introduces**.
 
-Add to your `Jenkinsfile`:
+More CI systems: [all CI recipes](https://armur-ai.github.io/Trishul/docs/ci-security-scanning/) · On GitHub, use the [GitHub Action](github-actions.md).
 
 ```groovy
 pipeline {
-    agent any
-
-    stages {
-        stage('Security Scan') {
-            steps {
-                // Build Trishul from source, then scan a file or repository URL.
-                sh 'trishul scan <target> --fail-on-severity high --format sarif --output results.sarif'
-            }
-            post {
-                always {
-                    archiveArtifacts artifacts: 'results.sarif', allowEmptyArchive: true
-                }
-            }
-        }
+  agent any
+  stages {
+    stage('Trishul') {
+      steps {
+        sh 'curl -fsSL https://raw.githubusercontent.com/Armur-Ai/Trishul/main/scripts/install.sh | TRISHUL_INSTALL_DIR="$WORKSPACE/.bin" sh'
+        sh '"$WORKSPACE/.bin/trishul-ci" --base origin/main --sarif trishul.sarif --fail-on high .'
+      }
+      post {
+        always { archiveArtifacts artifacts: 'trishul.sarif', allowEmptyArchive: true }
+      }
     }
+  }
 }
 ```
+
+## Useful flags
+
+| Flag | What it does |
+|---|---|
+| `--base <ref>` | Only report findings introduced since the merge base with `<ref>` |
+| `--fail-on high` | Exit 1 when new findings at or above this severity exist |
+| `--sarif file` / `--json file` | Write a SARIF 2.1.0 or JSON report |
+| `--markdown file` | Write a summary you can post as a merge request comment |
+| `--min-severity` | Hide findings below this severity (default `medium`) |
+| `--write-baseline` | Accept all current findings into `.trishul-baseline.json` |
+
+Without `--base`, `trishul-ci` reports every finding in the directory.

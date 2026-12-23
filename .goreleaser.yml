@@ -162,7 +162,7 @@ homebrew_casks:
       owner: Armur-Ai
       name: homebrew-tap
       token: '{{ index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}'
-    homepage: "https://trishul.dev"
+    homepage: "https://armur-ai.github.io/Trishul/"
     description: "Security Scanner for Vibe-Coded Software — SAST, SCA, secrets & IaC"
     license: "MIT"
     # Binary is auto-detected from the archive; modern GoReleaser also strips the
